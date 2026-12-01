@@ -38,7 +38,7 @@
       signTitle: 'Entrar a votar', signHelp: 'Escriba su nombre como se registró.',
       fGroup: 'Voto como', fRoom: 'Código de la sala', fRoomHelp: 'Son los 4 números que aparecen en la pantalla de la iglesia.',
       enter: 'Entrar',
-      hello: function (n) { return 'Hola, ' + n; },
+      hello: function (n) { return 'Dios le bendiga, ' + n; },
       waitTitle: 'Esperando el próximo puesto…', waitBody: 'Deje esta pantalla abierta. Cuando empiece una votación aparecerá aquí sola.',
       signOutVoter: 'Salir', signOutQ: '¿Salir?', signOutBody: 'Tendrá que entrar de nuevo para seguir votando.',
       notYours: function (who) { return 'Esta votación es solo para ' + who + '. Espere el próximo puesto.'; },
@@ -69,7 +69,13 @@
       closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
       roomCode: 'Código de la sala', present: 'Presentes',
       projector: 'Modo pantalla (proyector)', exitProjector: 'Salir de pantalla',
-      positions: 'Puestos', pickPosition: 'Toque un puesto para ver sus candidatos y empezar la votación.',
+      positions: 'Puestos', pickPosition: 'Toque un puesto para abrirlo: allí están los nombres y el botón para empezar.',
+      backToList: 'Puestos', progress: function (d, n) { return 'Puestos listos: ' + d + ' de ' + n; },
+      liveNow: 'Votando ahora', openIt: 'Abrir', stLive: 'En vivo', onBallot: 'Nombres en la boleta',
+      resultLeaders: 'Resultado (solo los líderes ven los votos)', nextPosBtn: function (n) { return 'Siguiente: ' + n; },
+      revote: function (s) { return 'Volver a votar este puesto (' + s + ' s)'; }, revoteQ: '¿Votar de nuevo?',
+      revoteBody: 'Este puesto ya tiene ganador. Si vota de nuevo, cuenta la nueva votación.',
+      whyMeeting: 'Primero abra la reunión.', whyRunning: 'Espere: hay otra votación en curso.', whyCands: 'Agregue al menos un nombre.',
       candidates: 'Candidatos', noCands: 'Todavía no hay candidatos para este puesto.',
       addName: 'Agregar un nombre', addNamePh: 'Nombre propuesto en la reunión', add: 'Agregar',
       withdraw: 'Retirar', restore: 'Volver a poner',
@@ -168,7 +174,7 @@
       signTitle: 'Sign in to vote', signHelp: 'Type your name as you registered it.',
       fGroup: 'I vote as', fRoom: 'Room code', fRoomHelp: 'The 4 numbers shown on the church screen.',
       enter: 'Sign in',
-      hello: function (n) { return 'Hello, ' + n; },
+      hello: function (n) { return 'God bless you, ' + n; },
       waitTitle: 'Waiting for the next position…', waitBody: 'Keep this screen open. When a vote starts it will appear here on its own.',
       signOutVoter: 'Sign out', signOutQ: 'Sign out?', signOutBody: 'You will need to sign in again to keep voting.',
       notYours: function (who) { return 'This vote is only for ' + who + '. Wait for the next position.'; },
@@ -197,7 +203,13 @@
       closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
       roomCode: 'Room code', present: 'Present',
       projector: 'Projector mode', exitProjector: 'Leave projector mode',
-      positions: 'Positions', pickPosition: 'Tap a position to see its candidates and start the vote.',
+      positions: 'Positions', pickPosition: 'Tap a position to open it: the names and the start button are there.',
+      backToList: 'Positions', progress: function (d, n) { return 'Positions done: ' + d + ' of ' + n; },
+      liveNow: 'Voting now', openIt: 'Open', stLive: 'Live', onBallot: 'Names on the ballot',
+      resultLeaders: 'Result (only leaders see the votes)', nextPosBtn: function (n) { return 'Next: ' + n; },
+      revote: function (s) { return 'Vote this position again (' + s + ' s)'; }, revoteQ: 'Vote again?',
+      revoteBody: 'This position already has a winner. If you vote again, the new vote counts.',
+      whyMeeting: 'Open the meeting first.', whyRunning: 'Wait: another vote is running.', whyCands: 'Add at least one name.',
       candidates: 'Candidates', noCands: 'No candidates for this position yet.',
       addName: 'Add a name', addNamePh: 'Name proposed at the meeting', add: 'Add',
       withdraw: 'Withdraw', restore: 'Put back',
@@ -595,42 +607,38 @@
   }
 
   function liveTabHtml() {
-    var d = S.staff.data, m = d.meeting, live = d.live || {}, r = live.round;
+    var d = S.staff.data, m = d.meeting, live = d.live || {}, r = live.round, st = S.staff;
+    if (st.pos && summaryFor(st.pos)) return positionScreenHtml(st.pos);
+    st.pos = null;
     var h = '';
     if (!m || !m.open) {
-      h += '<div class="card center">' + (can('meeting') ? '<button class="btn primary" data-action="openMeeting">' + esc(t().openMeeting) + '</button>' : '<p class="muted">' + esc(t().waitMeeting) + '</p>') + '</div>';
-      return h + positionsHtml(false);
+      h += '<div class="card center">' + (can('meeting') ? '<button class="btn primary big" data-action="openMeeting">' + esc(t().openMeeting) + '</button>' : '<p class="muted">' + esc(t().waitMeeting) + '</p>') + '</div>';
+    } else {
+      h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="hint" style="margin:0">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div></div>' +
+        '<div style="text-align:right"><div class="hint" style="margin:0">' + esc(t().present) + '</div><div style="font-size:28px;font-weight:800" id="presTotal">' + d.present.total + '</div>' +
+        '<div class="small muted" id="presSplit">' + presentSplit(d.present) + '</div></div></div>' +
+        '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button></div>';
     }
-    h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="hint" style="margin:0">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div></div>' +
-      '<div style="text-align:right"><div class="hint" style="margin:0">' + esc(t().present) + '</div><div style="font-size:28px;font-weight:800" id="presTotal">' + d.present.total + '</div>' +
-      '<div class="small muted" id="presSplit">' + presentSplit(d.present) + '</div></div></div>' +
-      '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button></div>';
-    if (r) h += roundCardHtml(r, live.show);
-    h += positionsHtml(r && r.status === 'open');
-    if (can('meeting')) h += '<div class="card"><button class="btn secondary" data-action="closeMeeting">' + esc(t().closeMeeting) + '</button></div>';
+    if (r && r.status === 'open') h += liveBannerHtml(r);
+    h += positionsHtml(r);
+    if (m && m.open && can('meeting')) h += '<div class="card"><button class="btn secondary" data-action="closeMeeting">' + esc(t().closeMeeting) + '</button></div>';
     return h;
   }
   function presentSplit(p) { return esc(t().men) + ' ' + p.men + ' · ' + esc(t().women) + ' ' + p.women + ' · ' + esc(t().youth) + ' ' + p.youth; }
-
-  function roundCardHtml(r, show) {
-    var d = S.staff.data;
-    var h = '<div class="card"><span class="listbadge">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><h2>' + esc(posName(r)) + (r.tieOf ? ' <span class="badge b-warn">' + esc(t().startTie) + '</span>' : '') + '</h2>';
-    if (r.status === 'open') {
-      h += countdownHtml() + '<p class="center"><b id="votesRecv">' + d.votesReceived + '</b> ' + esc(t().received) + '</p>' +
-        '<p class="small muted center">' + r.candidates.map(esc).join(' · ') + '</p>' +
-        '<div class="row"><button class="btn secondary" data-action="addTime">' + esc(t().addTime) + '</button><button class="btn secondary" data-action="stopNow">' + esc(t().stopNow) + '</button></div>';
-    } else {
-      var res = lastResultFor(r.id);
-      if (!res) h += '<p class="center muted">' + esc(t().counting) + '</p>';
-      else {
-        h += roundResultHtml(res, true);
-        var tie = res.rows.some(function (x) { return x.mark === 'tie'; });
-        h += '<button class="btn secondary" data-action="showResult" data-show="' + (show ? '0' : '1') + '" style="margin-top:12px">' + esc(show ? t().hideOnScreen : t().showOnScreen) + '</button>' +
-          '<p class="small muted center" style="margin:6px 0 0">' + esc(t().winNote) + '</p>';
-        if (tie) h += '<button class="btn primary" data-action="tieBreak" data-round="' + esc(res.id) + '" data-key="' + esc(res.posKey) + '">' + esc(t().startTie) + '</button>';
-      }
-    }
-    return h + '</div>';
+  function summaryFor(key) {
+    var sum = (S.staff.data && S.staff.data.summary) || [];
+    for (var i = 0; i < sum.length; i++) if (sum[i].key === key) return sum[i];
+    return null;
+  }
+  function nextPosition(key) {
+    var sum = (S.staff.data && S.staff.data.summary) || [], i = -1;
+    for (var k = 0; k < sum.length; k++) if (sum[k].key === key) i = k;
+    for (var j = 1; j < sum.length; j++) { var p = sum[(i + j) % sum.length]; if (p.state !== 'done') return p; }
+    return null;
+  }
+  function liveBannerHtml(r) {
+    return '<button class="livebanner" data-action="openPos" data-key="' + esc(r.posKey) + '"><span><span class="dot" aria-hidden="true"></span><b>' + esc(t().liveNow) + ':</b> ' +
+      esc(posName(r)) + ' <span class="lb-list">· ' + esc(r.lista) + '</span></span><span class="lb-open">' + esc(t().openIt) + ' ›</span></button>';
   }
   function lastResultFor(roundId) {
     var sum = (S.staff.data && S.staff.data.summary) || [];
@@ -638,22 +646,64 @@
     return S.staff.lastResult && S.staff.lastResult.id === roundId ? S.staff.lastResult : null;
   }
 
-  function positionsHtml(roundRunning) {
-    var st = S.staff, sum = (st.data && st.data.summary) || [];
-    var h = '<div class="card"><h3>' + esc(t().positions) + '</h3><p class="hint">' + esc(t().pickPosition) + '</p>', lastList = '';
+  // The leaders' list: one tile per position. Finished positions turn gold with the winner's name.
+  function positionsHtml(r) {
+    var sum = (S.staff.data && S.staff.data.summary) || [];
+    var done = sum.filter(function (p) { return p.state === 'done'; }).length;
+    var h = '<div class="card"><h3>' + esc(t().positions) + '</h3><p class="hint">' + esc(t().pickPosition) + '</p>' +
+      '<div class="progress"><div class="small"><b>' + esc(t().progress(done, sum.length)) + '</b></div><div class="bar"><i style="width:' + (sum.length ? Math.round(done * 100 / sum.length) : 0) + '%"></i></div></div>';
+    var lastList = '';
     sum.forEach(function (p) {
       if (p.lista !== lastList) { h += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
-      var state = p.state === 'done' ? '<br><span class="badge b-ok">' + esc(t().elected) + '</span> <b>' + p.elected.map(esc).join(', ') + '</b>' :
-        p.state === 'tie' ? '<br><span class="badge b-warn">' + esc(t().tieNeeds) + '</span>' : p.state === 'empty' ? '<br><span class="badge b-mut">' + esc(t().noVotes) + '</span>' : '';
-      h += '<button class="posrow" data-action="openPos" data-key="' + esc(p.key) + '"><span><span class="t">' + esc(posName(p)) + '</span><br><span class="s">' + esc(whoLabel(p.who)) + ' · ' + esc(t().voteFor(p.seats)) + '</span>' + state + '</span><span class="s" aria-hidden="true">' + (st.pos === p.key ? '▴' : '▾') + '</span></button>';
-      if (st.pos === p.key) h += positionPanelHtml(p, roundRunning);
+      var isLive = r && r.status === 'open' && r.posKey === p.key;
+      var cls = isLive ? 'live' : (p.state === 'pending' ? '' : p.state);
+      var line = isLive ? '<span class="dot" aria-hidden="true"></span>' + esc(t().stLive) :
+        p.state === 'done' ? '★ ' + p.elected.map(esc).join(', ') :
+        p.state === 'tie' ? esc(t().tieNeeds) : p.state === 'empty' ? esc(t().noVotes) : esc(t().pending);
+      h += '<button class="tile ' + cls + '" data-action="openPos" data-key="' + esc(p.key) + '"><span class="tile-body"><span class="tt">' + esc(posName(p)) + '</span>' +
+        '<span class="ts">' + esc(whoLabel(p.who)) + ' · ' + esc(t().voteFor(p.seats)) + '</span><span class="tw">' + line + '</span></span>' +
+        '<span class="chev" aria-hidden="true">›</span></button>';
     });
     return h + '</div>';
   }
 
-  function positionPanelHtml(p, roundRunning) {
-    var st = S.staff, list = st.cands;
-    var h = '<div class="card" style="margin:0 0 12px;border-color:var(--gold)"><h3>' + esc(t().candidates) + '</h3>';
+  // One position on its own screen: names, start button, countdown, result, next position.
+  function positionScreenHtml(key) {
+    var st = S.staff, d = st.data, m = d.meeting, live = d.live || {}, r = live.round, p = summaryFor(key);
+    var mine = r && r.posKey === key, running = r && r.status === 'open';
+    var h = '<button class="backbtn" data-action="backToList">‹ ' + esc(t().backToList) + '</button>';
+    if (running && !mine) h += liveBannerHtml(r);
+    h += '<div class="card poshead"><span class="listbadge">' + esc(p.lista) + ' · ' + esc(whoLabel(p.who)) + '</span>' +
+      '<h2 class="pos-h">' + esc(posName(p)) + (mine && r.tieOf ? ' <span class="badge b-warn">' + esc(t().startTie) + '</span>' : '') + '</h2>' +
+      '<div class="muted">' + esc(t().voteFor(p.seats)) + '</div>' +
+      (p.state === 'done' && !(mine && running) ? '<div class="gold-chip">★ ' + p.elected.map(esc).join(', ') + '</div>' : '') + '</div>';
+
+    if (mine && running) {   // the vote is on: countdown, votes received, the names in large type
+      h += '<div class="card">' + countdownHtml() + '<p class="center recv"><b id="votesRecv">' + d.votesReceived + '</b> ' + esc(t().received) + '</p>' +
+        '<h3>' + esc(t().onBallot) + '</h3><ol class="namelist">' + r.candidates.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' +
+        (can('rounds') ? '<div class="row" style="margin-top:6px"><button class="btn secondary" data-action="addTime">' + esc(t().addTime) + '</button><button class="btn secondary" data-action="stopNow">' + esc(t().stopNow) + '</button></div>' : '') + '</div>';
+      return h;
+    }
+
+    var res = mine && r.status === 'closed' ? lastResultFor(r.id) : p.last;
+    if (mine && r.status === 'closed' && !res) h += '<div class="card center"><p class="muted">' + esc(t().counting) + '</p>' + spinner() + '</div>';
+    else if (res) {
+      h += '<div class="card"><h3>' + esc(t().resultLeaders) + '</h3>' + roundResultHtml(res, true);
+      if (mine && r.status === 'closed' && can('rounds')) {
+        h += '<button class="btn secondary" data-action="showResult" data-show="' + (live.show ? '0' : '1') + '" style="margin-top:12px">' + esc(live.show ? t().hideOnScreen : t().showOnScreen) + '</button>' +
+          '<p class="small muted center" style="margin:6px 0 0">' + esc(t().winNote) + '</p>';
+      }
+      if (p.state === 'tie' && can('rounds')) h += '<button class="btn primary big" data-action="tieBreak" data-round="' + esc(p.last.id) + '" data-key="' + esc(p.key) + '"' + (running ? ' disabled' : '') + '>' + esc(t().startTie) + '</button>';
+      var nx = nextPosition(key);
+      if (p.state !== 'tie' && nx) h += '<button class="btn primary big" data-action="openPos" data-key="' + esc(nx.key) + '">' + esc(t().nextPosBtn(posName(nx) + ' · ' + nx.lista)) + ' →</button>';
+      h += '</div>';
+    }
+    return h + candidatesCardHtml(p, running);
+  }
+
+  function candidatesCardHtml(p, roundRunning) {
+    var st = S.staff, list = st.cands, m = st.data.meeting;
+    var h = '<div class="card cands-card"><h3>' + esc(t().candidates) + '</h3>';
     if (!list) return h + spinner() + '</div>';
     var active = list.filter(function (c) { return c.state === 'active'; });
     if (!list.length) h += '<p class="muted">' + esc(t().noCands) + '</p>';
@@ -669,10 +719,11 @@
         textInput('addName', '', t().addNamePh, 'text', ' autocapitalize="words"') + '<button class="mini solid" data-action="addCand">' + esc(t().add) + '</button></div></div>';
     }
     if (can('rounds')) {
-      var secs = cfg.seconds_per_position || 15;
-      h += '<button class="btn primary" data-action="startRound" data-key="' + esc(p.key) + '"' + (roundRunning || !active.length || !(S.staff.data.meeting && S.staff.data.meeting.open) ? ' disabled' : '') + '>' + esc(t().startRound(secs)) + '</button>';
+      var secs = cfg.seconds_per_position || 15, open = m && m.open, redo = p.state === 'done';
+      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : !active.length ? t().whyCands : '';
+      h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
+        (redo ? esc(t().revote(secs)) : '▶ ' + esc(t().startRound(secs))) + '</button>' + (why ? '<p class="why">' + esc(why) + '</p>' : '');
     }
-    if (p.last) h += '<details><summary>' + esc(t().prevRounds) + '</summary>' + roundResultHtml(p.last) + '</details>';
     return h + '</div>';
   }
 
@@ -1180,6 +1231,7 @@
         go('loading'); startVote();
         break;
       case 'tab':
+        if (el.getAttribute('data-tab') === 'live') { st.pos = null; st.cands = null; }   // "Reunión" always opens the list of positions
         st.tab = el.getAttribute('data-tab'); st.editing = null; go('staff');
         if (st.tab === 'members') { loadOverview(); loadPending(); if (st.query) findMembers(); } else { loadStaffLive(); loadOverview(); }
         break;
@@ -1191,7 +1243,8 @@
       case 'closeMeeting':
         confirmBox(t().closeMeetingQ, t().closeMeetingBody, t().closeMeeting, true).then(function (y) { if (y) act('staffCloseMeeting', [], null, loadStaffLive); });
         break;
-      case 'openPos': st.pos = st.pos === key ? null : key; st.cands = null; stopTimers(); render(); if (st.pos) loadCands(key); scheduleStaff(); break;
+      case 'openPos': st.pos = key; st.cands = null; stopTimers(); render(); window.scrollTo(0, 0); loadCands(key); scheduleStaff(); break;
+      case 'backToList': st.pos = null; st.cands = null; stopTimers(); render(); window.scrollTo(0, 0); scheduleStaff(); break;
       case 'addCand':
         var nm = ($('addName') || {}).value || '';
         if (!nm.trim()) break;
@@ -1199,8 +1252,12 @@
         break;
       case 'withdraw': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
       case 'restore': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
-      case 'startRound': act('staffStartRound', [key], null, function () { st.pos = null; st.cands = null; loadStaffLive(); window.scrollTo(0, 0); }); break;
-      case 'tieBreak': act('staffStartRound', [key, el.getAttribute('data-round')], null, function () { loadStaffLive(); window.scrollTo(0, 0); }); break;
+      case 'startRound':
+        var go1 = function () { act('staffStartRound', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); };
+        if (el.getAttribute('data-redo')) confirmBox(t().revoteQ, t().revoteBody, t().revote(cfg.seconds_per_position || 15)).then(function (y) { if (y) go1(); });
+        else go1();
+        break;
+      case 'tieBreak': act('staffStartRound', [key, el.getAttribute('data-round')], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); break;
       case 'addTime': act('staffAddTime', [15], null, loadStaffLive); break;
       case 'stopNow': act('staffStopNow', [], null, loadStaffLive); break;
       case 'showResult': act('staffShowResult', [el.getAttribute('data-show') === '1'], null, loadStaffLive); break;

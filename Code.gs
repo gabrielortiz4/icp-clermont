@@ -660,8 +660,8 @@ function setup() {
   var ss = ss_();
   ensureSheet_(ss, TAB.config, ['Setting', 'Value', 'What it does / Qué hace'], [
     ['church_name', 'ICP Clermont', 'Church name shown at the top of the page'],
-    ['title_es', 'Elección de oficiales', 'Election title in Spanish'],
-    ['title_en', 'Officer Election', 'Election title in English'],
+    ['title_es', 'Elección de Líderes', 'Election title in Spanish'],
+    ['title_en', 'Leader Election', 'Election title in English'],
     ['default_language', 'es', 'es or en: the language the pages open in'],
     ['registration_open', 'Sí', 'Sí = members can register and update; No = registration closed'],
     ['seconds_per_position', 15, 'Seconds members have to vote on each position']
@@ -684,7 +684,7 @@ function setup() {
   var posRows = [];
   lists.forEach(function (l) { l[2].forEach(function (p) { posRows.push([l[0], p[0], p[1] + ' (' + l[0] + ')', l[1], 1]); }); });
   posRows.push(['General', 'Obreros', 'Church Workers', 'Todos', 4]);
-  posRows.push(['General', 'Líder de los kids', 'Kids Leader', 'Todos', 1]);
+  posRows.push(['General', 'Líder de los Niños', "Children's Leader", 'Todos', 1]);
   ensureSheet_(ss, TAB.positions, ['Lista', 'Puesto (español)', 'Position (English)', 'Quién vota: Todos / Hombres / Mujeres / Jóvenes', 'Vote por hasta / Vote for up to'], posRows);
   ensureSheet_(ss, TAB.candidates, ['ID', 'Lista', 'Puesto', 'Candidato(a)', 'ID de miembro', 'Origen', 'Estado: Activo / Retirado', 'Último cambio'], []);
   ensureSheet_(ss, TAB.results, ['Ronda', 'Lista', 'Puesto', 'Candidato(a)', 'Votos', '% de votantes', 'Nota', 'Votantes', 'Hora'], []);
@@ -1001,7 +1001,7 @@ function rosterIssues_(members) {
 /* ------------------------------------------------------------------ */
 
 function readConfig_() {
-  var cfg = { church_name: 'ICP Clermont', title_es: 'Elección de oficiales', title_en: 'Officer Election',
+  var cfg = { church_name: 'ICP Clermont', title_es: 'Elección de Líderes', title_en: 'Leader Election',
     default_language: 'es', registration_open: 'si', seconds_per_position: '15' };
   var sh = sheet_(TAB.config);
   if (sh && sh.getLastRow() >= 2) {

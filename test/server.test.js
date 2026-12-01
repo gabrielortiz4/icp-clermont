@@ -49,7 +49,7 @@ const MEMBERS = [
   ['', 'Old Member', '(352) 555-4444', 'Hombre', 'No', '', 'Inactivo']
 ];
 const PINS = { DIRECTOR_PIN: '135790', PASTOR_PIN: '111222', SECRETARY_PIN: '555666', TREASURER_PIN: '333444' };
-const KEY = { cabPres: 'caballeros|presidente', damPres: 'damas|presidenta', jovPres: 'jovenes|presidente', obreros: 'general|obreros', kids: 'general|lider de los kids' };
+const KEY = { cabPres: 'caballeros|presidente', damPres: 'damas|presidenta', jovPres: 'jovenes|presidente', obreros: 'general|obreros', kids: 'general|lider de los ninos' };
 
 function ready() {
   const g = fresh();
@@ -87,7 +87,7 @@ test('setup creates the tabs and your position list', () => {
   assert.strictEqual(pos.length, 14);
   same(pos.filter((p) => p.lista === 'Caballeros').map((p) => [p.es, p.who]), [['Presidente', 'men'], ['Vicepresidente', 'men'], ['Tesorero', 'men'], ['Secretario', 'men']]);
   same(pos.filter((p) => p.lista === 'Jóvenes').map((p) => p.who), ['youth', 'youth', 'youth', 'youth']);
-  same(pos.slice(-2).map((p) => [p.es, p.who, p.seats]), [['Obreros', 'all', 4], ['Líder de los kids', 'all', 1]]);
+  same(pos.slice(-2).map((p) => [p.es, p.who, p.seats]), [['Obreros', 'all', 4], ['Líder de los Niños', 'all', 1]]);
   same(g.__mock.sheet('Members').rows.slice(1).map((r) => r[0]), ['M0001', 'M0002', 'M0003', 'M0004']);
   g.setup();
   assert.strictEqual(g.__mock.sheet('Positions').getLastRow(), 15, 'safe to re-run');

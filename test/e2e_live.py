@@ -134,8 +134,11 @@ try:
     expect(adm.locator(".member", has_text="Hna. Gloria Díaz").get_by_text("Retirado")).to_be_visible()
     adm.fill("#addName", "Hna. Marta Ruiz"); adm.get_by_role("button", name="Agregar").click()
     expect(adm.locator(".member", has_text="Hna. Marta Ruiz")).to_be_visible()
+    check("leaders get a list of positions, then one screen per position", adm.locator(".backbtn").count() == 1 and adm.locator(".tile").count() == 0)
     shot(adm, "08-lideres-candidatos")
     adm.get_by_role("button", name="Empezar la votación (10 s)").click()
+    expect(adm.locator(".namelist li")).to_have_count(3, timeout=6000)
+    check("leaders see the names in large type during the vote", adm.locator(".namelist").inner_text().count("Hna.") == 3)
     expect(ana.get_by_role("radio", name="Hna. Iris Colón")).to_be_visible(timeout=6000)
     check("withdrawn name is not on the ballot", ana.get_by_role("radio", name="Hna. Gloria Díaz").count() == 0)
     check("floor nomination is on the ballot", ana.get_by_role("radio", name="Hna. Marta Ruiz").count() == 1)
@@ -185,13 +188,22 @@ try:
     ana.get_by_role("button", name="English").click()
     expect(ana.get_by_text("Wait for the next position.")).to_be_visible()
     check("winner label in English", ana.locator(".win-label").inner_text().strip().lower() == "elected")
-    check("phone switches to English mid-meeting", ana.get_by_text("Hello, Ana Torres").count() == 1)
+    check("phone switches to English mid-meeting", ana.get_by_text("God bless you, Ana Torres").count() == 1)
     ana.get_by_role("button", name="Español").click()
     ana.wait_for_timeout(2200)   # let the entrance animation settle
     shot(ana, "15-telefono-ganador")
     st = peek()
     check("scrambled vote keys erased after counting", not any(k.startswith("RV_") for k in st["props"]))
     check("anonymous ballots saved", sorted(r[3] for r in st["sheets"]["Ballots"][1:]) == ["Hna. Lydia Vega", "Hna. Lydia Vega"])
+
+    expect(adm.get_by_role("button", name=re.compile("Siguiente:"))).to_be_visible()
+    check("after a winner, leaders get a Next position button", True)
+    adm.locator(".backbtn").click()
+    gold = adm.locator(".tile.done[data-key='damas|presidenta']")
+    expect(gold).to_contain_text("Hna. Lydia Vega")
+    check("finished position turns gold with the winner's name", "Lydia" in gold.inner_text())
+    check("list shows progress", adm.get_by_text("Puestos listos: 1 de").count() == 1)
+    shot(adm, "16a-lideres-lista-dorada")
 
     # ---------------- Caballeros: tie, then tie-break ----------------
     adm.locator("[data-key='caballeros|presidente']").first.click()
@@ -219,6 +231,7 @@ try:
     shot(pedro, "16b-telefono-ganador-desempate")
 
     # ---------------- Obreros: everyone, up to 4 ----------------
+    adm.locator(".backbtn").click()
     adm.locator("[data-key='general|obreros']").first.click()
     expect(adm.get_by_role("button", name="Empezar la votación (10 s)")).to_be_enabled()
     adm.get_by_role("button", name="Empezar la votación (10 s)").click()

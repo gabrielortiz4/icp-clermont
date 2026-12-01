@@ -34,7 +34,7 @@ var BOOT = (function () {
 const site = html
   .replace(BOOT_TAG, () => siteBoot)
   .replace('<base target="_top">\n', '')
-  .replace('<head>\n', () => '<head>\n<title>ICP Clermont · Elección de oficiales</title>\n' +
+  .replace('<head>\n', () => '<head>\n<title>ICP Clermont · Elección de Líderes</title>\n' +
     '<meta name="robots" content="noindex, nofollow">\n<link rel="icon" href="' + logo + '">\n');
 fs.mkdirSync(here('docs'), { recursive: true });
 fs.writeFileSync(here('docs', 'index.html'), site);
