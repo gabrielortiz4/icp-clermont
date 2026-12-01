@@ -1,0 +1,1280 @@
+(function () {
+  'use strict';
+
+  /* ================================================================ */
+  /* Text (Spanish first, English toggle)                             */
+  /* ================================================================ */
+  var T = {
+    es: {
+      other: 'English', loading: 'Cargando…', refresh: 'Actualizar', back: 'Volver', save: 'Guardar', cancel: 'Cancelar', yes: 'Sí', no: 'No', done: 'Listo',
+      men: 'Caballero', women: 'Dama', youth: 'Joven',
+      whoAll: 'Todos votan', whoMen: 'Solo Caballeros', whoWomen: 'Solo Damas', whoYouth: 'Solo Jóvenes',
+      listMen: 'Caballeros', listWomen: 'Damas', listYouth: 'Jóvenes',
+      voteFor: function (n) { return n === 1 ? 'Vote por 1' : 'Vote por hasta ' + n; },
+      // registration
+      regTitle: 'Registro de miembros',
+      regIntro: 'Regístrese antes del día de la votación. Si ya está registrado(a), puede actualizar sus datos.',
+      regNew: 'Registrarme por primera vez', regUpdate: 'Actualizar mis datos',
+      regClosed: 'El registro está cerrado por ahora. Hable con la secretaría de la iglesia.',
+      fName: 'Nombre y apellidos', fNamePh: 'Ej.: María Rodríguez Vega',
+      fPhone: 'Teléfono celular', fPhonePh: '(352) 555-1234',
+      fPhoneKeep: function (d) { return 'Termina en ' + d + '. Déjelo en blanco para no cambiarlo.'; },
+      fGender: 'Soy', fMan: 'Hombre', fWoman: 'Mujer',
+      fYouth: 'Soy de los Jóvenes', fYouthHelp: 'Los Jóvenes votan en la Lista de los Jóvenes, no en Caballeros ni Damas.',
+      fAddress: 'Dirección', fAddressPh: 'Calle, ciudad', fAddressKeep: 'Déjela en blanco para no cambiarla.',
+      fRun: '¿Desea postularse para algún puesto? (opcional)',
+      fRunHelp: 'Marque los puestos para los que quiere ser candidato(a).',
+      fRunPick: 'Escoja primero Hombre o Mujer para ver los puestos.',
+      regSubmit: 'Enviar mi registro', sending: 'Enviando…',
+      regDoneTitle: '¡Gracias! Recibimos su registro.',
+      regDoneBody: 'La secretaría lo revisará. Cuando esté aprobado(a), podrá votar el día de la elección.',
+      lookTitle: 'Actualizar mis datos', lookHelp: 'Escriba su nombre y los últimos 4 dígitos de su teléfono como los registró.',
+      fDigits: 'Últimos 4 dígitos de su teléfono', cont: 'Continuar', checking: 'Verificando…',
+      updSubmit: 'Guardar cambios', updDoneTitle: 'Sus datos fueron guardados.',
+      updPending: 'Como cambió su nombre, teléfono o grupo, la secretaría debe aprobarlo de nuevo antes de la votación.',
+      updOk: 'No necesita hacer nada más.',
+      // voting
+      closedTitle: 'La votación no está abierta', closedBody: 'Cuando los líderes abran la votación en la reunión, esta pantalla le dejará entrar.',
+      signTitle: 'Entrar a votar', signHelp: 'Escriba su nombre como se registró.',
+      fGroup: 'Voto como', fRoom: 'Código de la sala', fRoomHelp: 'Son los 4 números que aparecen en la pantalla de la iglesia.',
+      enter: 'Entrar',
+      hello: function (n) { return 'Hola, ' + n; },
+      waitTitle: 'Esperando el próximo puesto…', waitBody: 'Deje esta pantalla abierta. Cuando empiece una votación aparecerá aquí sola.',
+      signOutVoter: 'Salir', signOutQ: '¿Salir?', signOutBody: 'Tendrá que entrar de nuevo para seguir votando.',
+      notYours: function (who) { return 'Esta votación es solo para ' + who + '. Espere el próximo puesto.'; },
+      sendVote: 'Enviar mi voto', voteSent: '✓ ¡Gracias por votar! Su voto fue recibido.',
+      voteFix: '¿Se equivocó? Toque otro nombre y luego "Cambiar mi voto" antes de que se acabe el tiempo.',
+      voteNotChanged: 'Todavía cuenta su voto anterior. Toque "Cambiar mi voto" para guardar el cambio.',
+      changeVote: 'Cambiar mi voto', pickFirst: 'Toque un nombre primero.',
+      maxReached: function (n) { return 'Ya escogió ' + n + '. Toque uno escogido para quitarlo.'; },
+      timeUp: 'Se acabó el tiempo', timeUpBody: 'Espere el próximo puesto.',
+      seconds: 'segundos',
+      closedRound: function (p) { return 'Votación cerrada: ' + p; },
+      meetingOver: 'La reunión de votación terminó. ¡Gracias por participar!',
+      // results
+      resultsTitle: 'Resultados', voters: function (n) { return n + ' votante' + (n === 1 ? '' : 's'); },
+      votes: function (n) { return n + ' voto' + (n === 1 ? '' : 's'); },
+      elected: 'Electo(a)', tie: 'Empate', pending: 'Por votar', tieNeeds: 'Empate: falta desempate', noVotes: 'Nadie votó',
+      winWord: function (who, n) { return who === 'women' ? (n > 1 ? 'Electas' : 'Electa') : (n > 1 ? 'Electos' : (who === 'men' ? 'Electo' : 'Electo(a)')); },
+      winTie: 'Empate', winTieBody: 'Habrá una nueva votación entre:', winEmpty: 'Nadie votó en este puesto.',
+      winNext: 'Espere el próximo puesto.', winNote: 'Los miembros y la pantalla solo ven el nombre del ganador, nunca los votos.',
+      // staff
+      staffLink: 'Líderes', staffTitle: 'Mesa de líderes', pinLabel: 'Su código personal', signOut: 'Salir',
+      roleDirector: 'Director', rolePastor: 'Pastor', roleSecretary: 'Secretario(a)', roleTreasurer: 'Tesorero(a)',
+      tLive: 'Reunión', tMembers: 'Miembros', tResults: 'Resultados',
+      openMeeting: 'Abrir la reunión de votación', openMeetingQ: '¿Abrir la reunión de votación?',
+      openMeetingBody: 'Se crea un código de sala nuevo. Muéstrelo en la pantalla para que los presentes puedan entrar.',
+      waitMeeting: 'El Pastor o el Director abre la reunión de votación.',
+      closeMeeting: 'Cerrar la reunión', closeMeetingQ: '¿Cerrar la reunión de votación?',
+      closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
+      roomCode: 'Código de la sala', present: 'Presentes',
+      projector: 'Modo pantalla (proyector)', exitProjector: 'Salir de pantalla',
+      positions: 'Puestos', pickPosition: 'Toque un puesto para ver sus candidatos y empezar la votación.',
+      candidates: 'Candidatos', noCands: 'Todavía no hay candidatos para este puesto.',
+      addName: 'Agregar un nombre', addNamePh: 'Nombre propuesto en la reunión', add: 'Agregar',
+      withdraw: 'Retirar', restore: 'Volver a poner',
+      stActive: 'Candidato', stWithdrawn: 'Retirado', stWaiting: 'Registro sin aprobar',
+      srcReg: 'Se postuló', srcFloor: 'Propuesto en la reunión',
+      startRound: function (s) { return 'Empezar la votación (' + s + ' s)'; },
+      startTie: 'Votación de desempate',
+      roundOpen: 'Votando ahora', received: 'Votos recibidos', addTime: '+15 s', stopNow: 'Terminar ya',
+      counting: 'Contando…', showOnScreen: 'Mostrar ganador a todos', hideOnScreen: 'Ocultar ganador',
+      nextPos: 'Elegir el próximo puesto', closePanel: 'Cerrar',
+      prevRounds: 'Votaciones anteriores de este puesto',
+      // members
+      pendingTitle: 'Registros por aprobar', noPending: 'No hay registros por aprobar.',
+      search: 'Buscar miembro', searchPh: 'Nombre, teléfono o ID', noMatch: 'Nadie coincide.',
+      addMember: 'Agregar miembro', editMember: 'Editar miembro',
+      approve: 'Aprobar', deactivate: 'Inactivo', edit: 'Editar', unlock: 'Desbloquear',
+      sApproved: 'Aprobado', sPending: 'Pendiente', sInactive: 'Inactivo', sPresent: 'Presente hoy', sLocked: 'Bloqueado',
+      fStatus: 'Estado', fNotes: 'Notas', fPhoneStaff: 'Teléfono (o un código de 4 dígitos si no tiene)',
+      counts: function (c) { return c.approved + ' aprobados · ' + c.pending + ' pendientes · ' + c.inactive + ' inactivos'; },
+      lockedTitle: 'Bloqueados por intentos fallidos', lockedHelp: 'Verifique en persona que es el miembro y desbloquee.',
+      issuesTitle: 'Revisar en la hoja de cálculo',
+      // results tab
+      copy: 'Copiar resultados', copied: 'Resultados copiados.', copyManual: 'Copie el texto:',
+      publish: 'Publicar resultados finales a los miembros', unpublish: 'Ocultar resultados finales',
+      published: 'Los miembros ven los resultados finales en el enlace de votación.',
+      resetTitle: 'Borrar la votación y empezar de nuevo',
+      resetBody: 'Borra rondas, votos, asistencia y bloqueos. Los miembros y candidatos se quedan. Escriba BORRAR para confirmar.',
+      resetBtn: 'Borrar la votación', resetDone: 'Listo. La votación quedó en cero.',
+      regLinkPoster: 'Cartel con código QR para el registro',
+      issue: {
+        noDigits: 'Fila {row}: {name} no tiene teléfono.', badDigits: 'Fila {row}: {name} no tiene un teléfono válido.',
+        oneWordName: 'Fila {row}: {name} necesita nombre y apellido.', noGender: 'Fila {row}: {name} no dice Hombre o Mujer.',
+        exampleRow: 'Fila {row}: {name} es un ejemplo. Bórrelo antes de la votación.', duplicate: 'Fila {row}: {name} está repetido.',
+        badWho: 'Puestos, fila {row}: "{text}" no es Todos, Hombres, Mujeres ni Jóvenes.', badSeats: 'Puestos, fila {row}: "Vote por hasta" debe ser un número.',
+        dupPosition: 'Puestos, fila {row}: {text} está repetido.', noPositions: 'La pestaña Positions no tiene puestos.'
+      },
+      err: {
+        needFullName: 'Escriba su nombre y al menos un apellido.', badDigits: 'Escriba exactamente 4 dígitos.',
+        badPhone: 'Escriba un teléfono de 10 dígitos.', needGender: 'Escoja Hombre o Mujer.',
+        notFound: 'No encontramos ese nombre con esos 4 dígitos. Revise cómo lo escribió.',
+        ambiguous: 'Hay más de un miembro con ese nombre. Escriba su nombre completo como se registró.',
+        locked: 'Por seguridad, su acceso quedó bloqueado tras varios intentos. Hable con un líder.',
+        notEligible: 'Su registro no está activo. Hable con la secretaría.',
+        pendingApproval: 'Su registro todavía no ha sido aprobado. Hable con la secretaría.',
+        incompleteRecord: 'A su registro le falta Hombre o Mujer, o el teléfono. Hable con la secretaría.',
+        groupMismatch: 'Ese grupo no coincide con su registro. Escoja el correcto o hable con un líder.',
+        badRoomCode: 'Ese no es el código de la sala. Mire la pantalla de la iglesia.',
+        alreadyRegistered: 'Ya hay un registro con ese nombre y teléfono. Use "Actualizar mis datos".',
+        registrationClosed: 'El registro está cerrado por ahora.',
+        notOpen: 'La reunión de votación no está abierta.', sessionExpired: 'Su sesión venció. Entre de nuevo.',
+        roundClosed: 'Se acabó el tiempo para este puesto.', notYourList: 'Esta votación no es para su grupo.',
+        badBallot: 'Algo no cuadró. Toque su escogido de nuevo.',
+        busy: 'Mucha gente a la vez. Espere unos segundos y toque de nuevo.',
+        network: 'No hay conexión o el servidor está ocupado. Toque de nuevo.', server: 'Algo salió mal. Toque de nuevo.',
+        pinPaused: 'Demasiados intentos. Espere 15 minutos.', pinsNotSet: 'Falta el DIRECTOR_PIN en Script properties.',
+        pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
+        notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
+        badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.',
+        roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
+      },
+      scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
+      noOpen: '¿No abre? Ábralo en una ventana privada (incógnito).',
+      step1: 'Abra la cámara y apunte al código.', step2: 'Escriba su nombre, los 4 dígitos y el código de la sala.', step3: 'Cuando aparezca cada puesto, escoja y envíe.',
+      rstep1: 'Abra la cámara y apunte al código.', rstep2: 'Escriba su nombre, teléfono y si es Hombre, Mujer o Joven.', rstep3: 'Marque si desea postularse para algún puesto.',
+      print: 'Imprimir', posterHelp: 'Imprima este cartel o proyéctelo.'
+    },
+    en: {
+      other: 'Español', loading: 'Loading…', refresh: 'Refresh', back: 'Back', save: 'Save', cancel: 'Cancel', yes: 'Yes', no: 'No', done: 'Done',
+      men: 'Man', women: 'Woman', youth: 'Youth',
+      whoAll: 'Everyone votes', whoMen: 'Men only', whoWomen: 'Women only', whoYouth: 'Youth only',
+      listMen: 'Men (Caballeros)', listWomen: 'Women (Damas)', listYouth: 'Youth (Jóvenes)',
+      voteFor: function (n) { return n === 1 ? 'Vote for 1' : 'Vote for up to ' + n; },
+      regTitle: 'Member registration',
+      regIntro: 'Register before voting day. If you are already registered, you can update your information.',
+      regNew: 'Register for the first time', regUpdate: 'Update my information',
+      regClosed: 'Registration is closed for now. Please talk to the church secretary.',
+      fName: 'First and last names', fNamePh: 'e.g. Maria Rodriguez Vega',
+      fPhone: 'Cell phone', fPhonePh: '(352) 555-1234',
+      fPhoneKeep: function (d) { return 'Ends in ' + d + '. Leave blank to keep it.'; },
+      fGender: 'I am a', fMan: 'Man', fWoman: 'Woman',
+      fYouth: 'I belong to the Youth (Jóvenes)', fYouthHelp: 'Youth vote in the Youth list, not in the Men’s or Women’s lists.',
+      fAddress: 'Address', fAddressPh: 'Street, city', fAddressKeep: 'Leave blank to keep it.',
+      fRun: 'Would you like to run for a position? (optional)',
+      fRunHelp: 'Check the positions you want to be a candidate for.',
+      fRunPick: 'Choose Man or Woman first to see the positions.',
+      regSubmit: 'Send my registration', sending: 'Sending…',
+      regDoneTitle: 'Thank you! We received your registration.',
+      regDoneBody: 'The secretary will review it. Once you are approved, you can vote on election day.',
+      lookTitle: 'Update my information', lookHelp: 'Type your name and the last 4 digits of your phone as you registered them.',
+      fDigits: 'Last 4 digits of your phone', cont: 'Continue', checking: 'Checking…',
+      updSubmit: 'Save changes', updDoneTitle: 'Your information was saved.',
+      updPending: 'Because you changed your name, phone or group, the secretary must approve you again before voting.',
+      updOk: 'Nothing else to do.',
+      closedTitle: 'Voting is not open', closedBody: 'When the leaders open voting at the meeting, this screen will let you in.',
+      signTitle: 'Sign in to vote', signHelp: 'Type your name as you registered it.',
+      fGroup: 'I vote as', fRoom: 'Room code', fRoomHelp: 'The 4 numbers shown on the church screen.',
+      enter: 'Sign in',
+      hello: function (n) { return 'Hello, ' + n; },
+      waitTitle: 'Waiting for the next position…', waitBody: 'Keep this screen open. When a vote starts it will appear here on its own.',
+      signOutVoter: 'Sign out', signOutQ: 'Sign out?', signOutBody: 'You will need to sign in again to keep voting.',
+      notYours: function (who) { return 'This vote is only for ' + who + '. Wait for the next position.'; },
+      sendVote: 'Send my vote', voteSent: '✓ Thank you for voting! Your vote was received.',
+      voteFix: 'Wrong name? Tap another name, then "Change my vote" before time runs out.',
+      voteNotChanged: 'Your earlier vote still counts. Tap "Change my vote" to save the change.',
+      changeVote: 'Change my vote', pickFirst: 'Tap a name first.',
+      maxReached: function (n) { return 'You already chose ' + n + '. Tap a chosen name to remove it.'; },
+      timeUp: 'Time is up', timeUpBody: 'Wait for the next position.',
+      seconds: 'seconds',
+      closedRound: function (p) { return 'Voting closed: ' + p; },
+      meetingOver: 'The voting meeting has ended. Thank you for taking part!',
+      resultsTitle: 'Results', voters: function (n) { return n + ' voter' + (n === 1 ? '' : 's'); },
+      votes: function (n) { return n + ' vote' + (n === 1 ? '' : 's'); },
+      elected: 'Elected', tie: 'Tie', pending: 'Not voted yet', tieNeeds: 'Tie: needs a tie-break', noVotes: 'No one voted',
+      winWord: function () { return 'Elected'; },
+      winTie: 'Tie', winTieBody: 'There will be a new vote between:', winEmpty: 'No one voted for this position.',
+      winNext: 'Wait for the next position.', winNote: 'Members and the church screen only see the winner’s name, never the votes.',
+      staffLink: 'Leaders', staffTitle: 'Leaders’ table', pinLabel: 'Your personal code', signOut: 'Sign out',
+      roleDirector: 'Director', rolePastor: 'Pastor', roleSecretary: 'Secretary', roleTreasurer: 'Treasurer',
+      tLive: 'Meeting', tMembers: 'Members', tResults: 'Results',
+      openMeeting: 'Open the voting meeting', openMeetingQ: 'Open the voting meeting?',
+      openMeetingBody: 'A new room code is created. Show it on the screen so the people present can sign in.',
+      waitMeeting: 'The Pastor or the Director opens the voting meeting.',
+      closeMeeting: 'Close the meeting', closeMeetingQ: 'Close the voting meeting?',
+      closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
+      roomCode: 'Room code', present: 'Present',
+      projector: 'Projector mode', exitProjector: 'Leave projector mode',
+      positions: 'Positions', pickPosition: 'Tap a position to see its candidates and start the vote.',
+      candidates: 'Candidates', noCands: 'No candidates for this position yet.',
+      addName: 'Add a name', addNamePh: 'Name proposed at the meeting', add: 'Add',
+      withdraw: 'Withdraw', restore: 'Put back',
+      stActive: 'Candidate', stWithdrawn: 'Withdrawn', stWaiting: 'Registration not approved',
+      srcReg: 'Ran on registration', srcFloor: 'Proposed at the meeting',
+      startRound: function (s) { return 'Start the vote (' + s + ' s)'; },
+      startTie: 'Tie-break vote',
+      roundOpen: 'Voting now', received: 'Votes received', addTime: '+15 s', stopNow: 'End now',
+      counting: 'Counting…', showOnScreen: 'Show winner to everyone', hideOnScreen: 'Hide winner',
+      nextPos: 'Choose the next position', closePanel: 'Close',
+      prevRounds: 'Earlier votes for this position',
+      pendingTitle: 'Registrations to approve', noPending: 'No registrations waiting.',
+      search: 'Find a member', searchPh: 'Name, phone or ID', noMatch: 'No one matches.',
+      addMember: 'Add member', editMember: 'Edit member',
+      approve: 'Approve', deactivate: 'Inactive', edit: 'Edit', unlock: 'Unlock',
+      sApproved: 'Approved', sPending: 'Pending', sInactive: 'Inactive', sPresent: 'Present today', sLocked: 'Locked',
+      fStatus: 'Status', fNotes: 'Notes', fPhoneStaff: 'Phone (or a 4-digit code if they have none)',
+      counts: function (c) { return c.approved + ' approved · ' + c.pending + ' pending · ' + c.inactive + ' inactive'; },
+      lockedTitle: 'Locked after wrong tries', lockedHelp: 'Confirm in person that it’s the member, then unlock.',
+      issuesTitle: 'Check in the spreadsheet',
+      copy: 'Copy results', copied: 'Results copied.', copyManual: 'Copy this text:',
+      publish: 'Publish final results to members', unpublish: 'Hide final results',
+      published: 'Members can see the final results on the voting link.',
+      resetTitle: 'Erase the voting and start over',
+      resetBody: 'Erases rounds, votes, attendance and lockouts. Members and candidates stay. Type RESET to confirm.',
+      resetBtn: 'Erase the voting', resetDone: 'Done. The voting is back to zero.',
+      regLinkPoster: 'QR code poster for registration',
+      issue: {
+        noDigits: 'Row {row}: {name} has no phone.', badDigits: 'Row {row}: {name} has an invalid phone.',
+        oneWordName: 'Row {row}: {name} needs a first and last name.', noGender: 'Row {row}: {name} is missing Hombre/Mujer.',
+        exampleRow: 'Row {row}: {name} is an example. Delete it before voting.', duplicate: 'Row {row}: {name} is listed twice.',
+        badWho: 'Positions, row {row}: "{text}" is not Todos, Hombres, Mujeres or Jóvenes.', badSeats: 'Positions, row {row}: "Vote for up to" must be a number.',
+        dupPosition: 'Positions, row {row}: {text} is listed twice.', noPositions: 'The Positions tab is empty.'
+      },
+      err: {
+        needFullName: 'Type your first name and at least one last name.', badDigits: 'Type exactly 4 digits.',
+        badPhone: 'Type a 10-digit phone number.', needGender: 'Choose Man or Woman.',
+        notFound: 'We couldn’t find that name with those 4 digits. Check your spelling.',
+        ambiguous: 'More than one member has that name. Type your full name as you registered it.',
+        locked: 'For security, your sign-in is locked after several tries. Please see a leader.',
+        notEligible: 'Your registration isn’t active. Please talk to the secretary.',
+        pendingApproval: 'Your registration hasn’t been approved yet. Please talk to the secretary.',
+        incompleteRecord: 'Your record is missing Hombre/Mujer or a phone. Please talk to the secretary.',
+        groupMismatch: 'That group doesn’t match your registration. Choose the right one or see a leader.',
+        badRoomCode: 'That isn’t the room code. Look at the church screen.',
+        alreadyRegistered: 'Someone is already registered with that name and phone. Use “Update my information”.',
+        registrationClosed: 'Registration is closed for now.',
+        notOpen: 'The voting meeting isn’t open.', sessionExpired: 'Your session expired. Please sign in again.',
+        roundClosed: 'Time is up for this position.', notYourList: 'This vote isn’t for your group.',
+        badBallot: 'Something didn’t match. Tap your choice again.',
+        busy: 'Lots of people at once. Wait a few seconds and tap again.',
+        network: 'No connection, or the server is busy. Tap again.', server: 'Something went wrong. Tap again.',
+        pinPaused: 'Too many tries. Wait 15 minutes.', pinsNotSet: 'DIRECTOR_PIN is missing from Script properties.',
+        pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
+        notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
+        badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.',
+        roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
+      },
+      scan: 'Scan to vote', scanReg: 'Scan to register',
+      noOpen: 'Won’t open? Open it in a private (incognito) window.',
+      step1: 'Open your camera and point it at the code.', step2: 'Type your name, the 4 digits and the room code.', step3: 'When each position appears, choose and send.',
+      rstep1: 'Open your camera and point it at the code.', rstep2: 'Type your name, phone, and whether you are a man, woman or youth.', rstep3: 'Check if you want to run for a position.',
+      print: 'Print', posterHelp: 'Print this poster or show it on screen.'
+    }
+  };
+
+  /* ================================================================ */
+  /* State and helpers                                                */
+  /* ================================================================ */
+  var store = {
+    get: function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
+    set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} },
+    del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(k); } catch (e) {} }
+  };
+  var BOOT = window.BOOT || {};
+  var cfg = BOOT.config || {};
+  var LOGO = '__LOGO__';
+  var S = {
+    lang: store.get('cv.lang') || cfg.default_language || 'es',
+    screen: 'loading', sig: '',
+    reg: { positions: [], form: { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] }, token: null, member: null, result: null },
+    voter: null, live: null, offset: 0, summary: null,
+    sign: { name: '', digits: '', group: '', room: '' },
+    staff: { token: store.get('cv.staff', true), role: store.get('cv.role', true), who: store.get('cv.who', true), can: JSON.parse(store.get('cv.can', true) || '[]'),
+      tab: 'live', ov: null, data: null, pos: null, cands: null, found: null, pending: null, query: '', editing: null, projector: false }
+  };
+  try { S.voter = JSON.parse(store.get('cv.voter', true) || 'null'); } catch (e) { S.voter = null; }
+  if (S.lang !== 'en' && S.lang !== 'es') S.lang = 'es';
+  var timers = {};
+  function t() { return T[S.lang]; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function errText(code) { return t().err[code] || t().err.server; }
+  function fill(tpl, o) { return String(tpl).replace(/\{(\w+)\}/g, function (_, k) { return o[k] == null ? '' : esc(o[k]); }); }
+  function stopTimers() { Object.keys(timers).forEach(function (k) { clearInterval(timers[k]); clearTimeout(timers[k]); delete timers[k]; }); }
+  function posName(p) { return S.lang === 'en' ? p.en : p.es; }
+  function listLabel(p) { return p.lista; }
+  function whoLabel(w) { return { all: t().whoAll, men: t().whoMen, women: t().whoWomen, youth: t().whoYouth }[w] || ''; }
+  function whoList(w) { return { men: t().listMen, women: t().listWomen, youth: t().listYouth }[w] || ''; }
+  function groupLabel(g) { return t()[g] || ''; }
+  function groupOf(gender, youth) { return youth ? 'youth' : gender; }
+  function allowed(p, group) { return p.who === 'all' || p.who === group; }
+  function can(what) { return (S.staff.can || []).indexOf(what) >= 0; }
+  function serverNow() { return Date.now() + S.offset; }
+
+  // Inside Google (script.google.com) the page uses google.script.run. On GitHub Pages it calls the
+  // same functions through the script's doPost, without Google sign-in cookies (credentials: 'omit'),
+  // so it also works on phones and computers signed into several Google accounts.
+  var VIA_API = !(window.google && google.script && google.script.run) && !!BOOT.api;
+  function apiCall(fn, args) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+    return fetch(BOOT.api, {
+      method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // a "simple" request: no CORS preflight
+      body: JSON.stringify({ fn: fn, args: args }), signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.ok ? r.json() : { ok: false, code: 'network' }; })
+      .then(function (res) { return res || { ok: false, code: 'server' }; })
+      .catch(function () { return { ok: false, code: 'network' }; })
+      .then(function (res) { if (timer) clearTimeout(timer); return res; });
+  }
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (VIA_API) return apiCall(fn, args);
+    return new Promise(function (resolve) {
+      try {
+        var r = google.script.run
+          .withSuccessHandler(function (res) { resolve(res || { ok: false, code: 'server' }); })
+          .withFailureHandler(function (err) { resolve({ ok: false, code: 'network', detail: String((err && err.message) || err) }); });
+        r[fn].apply(r, args);
+      } catch (e) { resolve({ ok: false, code: 'network' }); }
+    });
+  }
+  function setMsg(text, kind, id) {
+    var m = $(id || 'msg');
+    if (!m) return;
+    m.className = 'msg ' + (kind || 'bad');
+    m.textContent = text || '';
+  }
+  function busyBtn(id, label) { var b = $(id); if (b) { b.disabled = !!label; if (label) { b.setAttribute('data-label', b.textContent); b.textContent = label; } else if (b.getAttribute('data-label')) b.textContent = b.getAttribute('data-label'); } }
+  function qrSvg(url) {
+    var q = qrcode(0, 'M'); q.addData(url || ''); q.make();
+    return q.createSvgTag({ cellSize: 10, margin: 30, scalable: true, title: 'QR' });
+  }
+
+  /* ================================================================ */
+  /* Rendering                                                        */
+  /* ================================================================ */
+  function header() {
+    if (!$('logo').getAttribute('src')) $('logo').src = LOGO;
+    $('church').textContent = cfg.church_name || '';
+    var reg = BOOT.page === 'register' || BOOT.page === 'qrRegister';
+    $('title').textContent = reg ? t().regTitle : (S.lang === 'en' ? cfg.title_en : cfg.title_es) || '';
+    $('langBtn').textContent = t().other;
+    document.querySelector('.top').style.display = (BOOT.page === 'qr' || BOOT.page === 'qrRegister' || S.staff.projector) ? 'none' : '';
+    document.body.classList.toggle('projector', !!S.staff.projector);
+    document.documentElement.lang = S.lang;
+  }
+  function go(screen) { stopTimers(); S.screen = screen; S.sig = ''; render(); window.scrollTo(0, 0); }
+  function render() {
+    header();
+    $('view').innerHTML = (SCREENS[S.screen] || SCREENS.loading)();
+    if (AFTER[S.screen]) AFTER[S.screen]();
+  }
+  function spinner() { return '<div class="spinner" aria-label="' + esc(t().loading) + '"></div>'; }
+  function seg(name, options, value) {
+    return '<div class="seg' + (options.length === 2 ? ' two' : '') + '" role="group">' + options.map(function (o) {
+      return '<button type="button" data-seg="' + name + '" data-val="' + esc(o[0]) + '" aria-pressed="' + (value === o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function field(id, label, input, help) {
+    return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' + input + (help ? '<p class="hint" style="margin-top:6px">' + esc(help) + '</p>' : '') + '</div>';
+  }
+  function textInput(id, value, ph, type, extra) {
+    return '<input type="' + (type || 'text') + '" id="' + id + '" value="' + esc(value || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off"' + (extra || '') + '>';
+  }
+
+  var SCREENS = {
+    loading: spinner,
+    error: function () { return '<div class="card center"><p>' + esc(t().err.network) + '</p><button class="btn primary" data-action="reload">' + esc(t().refresh) + '</button></div>'; },
+
+    /* ---------------- registration ---------------- */
+    regHome: function () {
+      if (!cfg.registration_open) return '<div class="card center"><p>' + esc(t().regClosed) + '</p></div>';
+      return '<div class="card"><p>' + esc(t().regIntro) + '</p>' +
+        '<button class="btn primary" data-action="regNew">' + esc(t().regNew) + '</button>' +
+        '<button class="btn secondary" data-action="regLookup">' + esc(t().regUpdate) + '</button></div>';
+    },
+    regForm: function () { return regFormHtml(false); },
+    regLookup: function () {
+      return '<div class="card"><h2>' + esc(t().lookTitle) + '</h2><p class="muted small">' + esc(t().lookHelp) + '</p>' +
+        '<div id="msg" class="msg bad" role="alert"></div><form id="lookForm" novalidate>' +
+        field('nm', t().fName, textInput('nm', S.sign.name, t().fNamePh, 'text', ' autocapitalize="words"')) +
+        field('dg', t().fDigits, textInput('dg', S.sign.digits, '', 'tel', ' inputmode="numeric" class="digits"')) +
+        '<button class="btn primary" id="lookBtn" type="submit">' + esc(t().cont) + '</button></form>' +
+        '<button class="btn linkbtn" data-action="regHome">' + esc(t().back) + '</button></div>';
+    },
+    regUpdate: function () { return regFormHtml(true); },
+    regDone: function () {
+      var r = S.reg.result || {};
+      var title = r.update ? t().updDoneTitle : t().regDoneTitle;
+      var body = r.update ? (r.needsApproval ? t().updPending : t().updOk) : t().regDoneBody;
+      return '<div class="card center"><div class="big-check" aria-hidden="true">✓</div><h2>' + esc(title) + '</h2><p class="muted">' + esc(body) + '</p>' +
+        '<button class="btn secondary" data-action="regHome">' + esc(t().done) + '</button></div>';
+    },
+
+    /* ---------------- voting ---------------- */
+    closed: function () {
+      var h = '<div class="card center"><h2>' + esc(t().closedTitle) + '</h2><p class="muted">' + esc(t().closedBody) + '</p>' +
+        '<button class="btn secondary" data-action="reload">' + esc(t().refresh) + '</button></div>';
+      if (S.summary) h += '<div class="card">' + summaryHtml(S.summary) + '</div>';
+      return h + staffLinkHtml();
+    },
+    signin: function () {
+      return '<div class="card"><h2>' + esc(t().signTitle) + '</h2><p class="muted small">' + esc(t().signHelp) + '</p>' +
+        '<div id="msg" class="msg bad" role="alert"></div><form id="signForm" novalidate>' +
+        field('nm', t().fName, textInput('nm', S.sign.name, t().fNamePh, 'text', ' autocapitalize="words" spellcheck="false"')) +
+        field('dg', t().fDigits, textInput('dg', S.sign.digits, '', 'tel', ' inputmode="numeric" class="digits"')) +
+        '<div class="field"><label>' + esc(t().fGroup) + '</label>' + seg('group', [['men', t().men], ['women', t().women], ['youth', t().youth]], S.sign.group) + '</div>' +
+        field('rc', t().fRoom, textInput('rc', S.sign.room, '', 'tel', ' inputmode="numeric" class="digits"'), t().fRoomHelp) +
+        '<button class="btn primary" id="signBtn" type="submit">' + esc(t().enter) + '</button></form></div>' + staffLinkHtml();
+    },
+    wait: function () {
+      var V = S.voter, live = S.live || {}, r = live.round;
+      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>';
+      if (live.open === false) return h + '<div class="card center"><h2>' + esc(t().meetingOver) + '</h2></div>';
+      if (r && r.status === 'open' && !allowed(r, V.group)) {
+        h += '<div class="card center"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
+          countdownHtml() + '<p class="muted">' + esc(t().notYours(whoList(r.who))) + '</p></div>';
+      } else if (r && r.status === 'open') {
+        h += '<div class="card center"><h2>' + esc(t().timeUp) + '</h2><p class="muted">' + esc(t().timeUpBody) + '</p></div>';
+      } else if (r && r.status === 'closed' && live.show && live.show.id === r.id) {
+        h += winnerHtml(live.show, false) + '<p class="muted center">' + esc(t().winNext) + '</p>';
+      } else {
+        h += '<div class="card center"><div class="spinner" style="margin:6px auto 14px"></div><h2>' + esc(t().waitTitle) + '</h2><p class="muted">' + esc(t().waitBody) + '</p></div>';
+        if (r && r.status === 'closed') h += '<p class="muted center small">' + esc(t().closedRound(listLabel(r) + ' · ' + posName(r))) + '</p>';
+      }
+      return h + '<div class="center"><button class="btn linkbtn" data-action="voterOut">' + esc(t().signOutVoter) + '</button></div>';
+    },
+    round: function () {
+      var V = S.voter, r = S.live.round, picks = V.picks[r.id] || [], multi = r.seats > 1;
+      var sent = V.sent[r.id];
+      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
+        '<div class="card pos"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
+        countdownHtml() + '<p class="hint">' + esc(t().voteFor(r.seats)) + '</p>' +
+        '<div role="' + (multi ? 'group' : 'radiogroup') + '">';
+      r.candidates.forEach(function (c, j) {
+        h += '<button type="button" class="opt" role="' + (multi ? 'checkbox' : 'radio') + '" aria-checked="' + (picks.indexOf(j) >= 0) + '" data-action="pick" data-c="' + j + '">' +
+          '<span class="box" aria-hidden="true"></span><span>' + esc(c) + '</span></button>';
+      });
+      h += '</div><p class="limit" id="limit" hidden></p><div id="msg" class="msg bad" role="alert"></div>' +
+        '<button class="btn primary" id="voteBtn" data-action="sendVote">' + esc(sent ? t().changeVote : t().sendVote) + '</button>' +
+        (sent ? '<div class="sent" id="sentOk"><div class="sent-big">' + esc(t().voteSent) + '</div><div class="sent-small">' + esc(t().voteFix) + '</div></div>' +
+          '<div class="unsaved" id="sentChanged" role="alert" hidden>' + esc(t().voteNotChanged) + '</div>' : '') + '</div>';
+      return h;
+    },
+
+    /* ---------------- staff ---------------- */
+    staffPin: function () {
+      return '<div class="card"><h2>' + esc(t().staffTitle) + '</h2><div id="msg" class="msg bad" role="alert"></div>' +
+        '<form id="pinForm" novalidate>' + field('pin', t().pinLabel, '<input type="password" id="pin" inputmode="numeric" autocomplete="off">') +
+        '<button class="btn primary" type="submit" id="pinBtn">' + esc(t().enter) + '</button></form>' +
+        '<button class="btn linkbtn" data-action="reload">' + esc(t().back) + '</button></div>';
+    },
+    staff: function () { return S.staff.projector ? projectorHtml() : staffHtml(); },
+
+    /* ---------------- posters ---------------- */
+    qr: function () { return posterHtml(false); },
+    qrRegister: function () { return posterHtml(true); }
+  };
+
+  function staffLinkHtml() { return '<div class="foot"><button class="btn linkbtn" data-action="staff">' + esc(t().staffLink) + '</button></div>'; }
+
+  function regFormHtml(update) {
+    var f = S.reg.form, g = groupOf(f.gender, f.youth);
+    var runs = '';
+    if (!f.gender) runs = '<p class="hint">' + esc(t().fRunPick) + '</p>';
+    else {
+      var lastList = '';
+      S.reg.positions.filter(function (p) { return allowed(p, g); }).forEach(function (p) {
+        if (p.lista !== lastList) { runs += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
+        var on = f.runFor.indexOf(p.key) >= 0;
+        runs += '<button type="button" class="opt" role="checkbox" aria-checked="' + on + '" data-action="runFor" data-key="' + esc(p.key) + '"><span class="box" aria-hidden="true"></span><span>' + esc(posName(p)) + '</span></button>';
+      });
+    }
+    var m = S.reg.member;
+    return '<div class="card"><h2>' + esc(update ? t().lookTitle : t().regNew) + '</h2>' +
+      '<div id="msg" class="msg bad" role="alert"></div><form id="regForm" novalidate>' +
+      field('rn', t().fName, textInput('rn', f.name, t().fNamePh, 'text', ' autocapitalize="words"')) +
+      field('rp', t().fPhone, textInput('rp', f.phone, update ? '' : t().fPhonePh, 'tel', ' inputmode="tel"'), update && m ? t().fPhoneKeep(m.phoneLast4) : '') +
+      '<div class="field"><label>' + esc(t().fGender) + '</label>' + seg('gender', [['men', t().fMan], ['women', t().fWoman]], f.gender) + '</div>' +
+      '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!f.youth + '" data-action="youth"><span class="box" aria-hidden="true"></span><span>' + esc(t().fYouth) + '</span></button>' +
+      '<p class="hint">' + esc(t().fYouthHelp) + '</p></div>' +
+      field('ra', t().fAddress, textInput('ra', f.address, update ? '' : t().fAddressPh, 'text', ' autocapitalize="words"'), update ? t().fAddressKeep : '') +
+      '<div class="field"><label>' + esc(t().fRun) + '</label><p class="hint">' + esc(t().fRunHelp) + '</p><div id="runs">' + runs + '</div></div>' +
+      '<button class="btn primary" type="submit" id="regBtn">' + esc(update ? t().updSubmit : t().regSubmit) + '</button></form>' +
+      '<button class="btn linkbtn" data-action="regHome">' + esc(t().back) + '</button></div>';
+  }
+
+  function countdownHtml() { return '<div class="cd"><div class="cd-num" id="cdNum">–</div><div class="cd-track"><i id="cdBar" style="width:100%"></i></div></div>'; }
+  function tickCountdown() {
+    var r = S.live && S.live.round;
+    if (!r) return 0;
+    var left = Math.max(0, r.endsAt - serverNow());
+    var secs = Math.ceil(left / 1000);
+    var total = Math.max(1, r.endsAt - r.startedAt);
+    document.querySelectorAll('#cdNum').forEach(function (el) { el.textContent = secs; el.classList.toggle('low', secs <= 5); });
+    document.querySelectorAll('#cdBar').forEach(function (el) { el.style.width = Math.min(100, 100 * left / total) + '%'; });
+    return left;
+  }
+
+  // Members and the church screen: the winner's name only, big and glowing. No vote counts.
+  function winnerHtml(w, proj) {
+    var cls = 'winner' + (proj ? ' proj-win' : '');
+    var head = '<img class="win-logo" src="' + LOGO + '" alt="' + esc(cfg.church_name || 'ICP Clermont') + '">' +
+      '<span class="listbadge">' + esc(w.lista) + '</span><div class="win-pos">' + esc(posName(w)) + '</div>';
+    if (w.state === 'empty') return '<div class="' + cls + ' quiet" role="status">' + head + '<p class="win-tie">' + esc(t().winEmpty) + '</p></div>';
+    var h = '<div class="' + cls + '" role="status">' + head;
+    if (w.elected.length) {
+      h += '<div class="win-stars" aria-hidden="true">★ ★ ★</div><div class="win-names' + (w.elected.length > 1 ? ' many' : '') + '">' +
+        w.elected.map(function (n) { return '<div class="win-name">' + esc(n) + '</div>'; }).join('') + '</div>' +
+        '<span class="win-label">' + esc(t().winWord(w.who, w.elected.length)) + '</span>';
+    }
+    if (w.state === 'tie') h += '<div class="win-tie"><b>' + esc(t().winTie) + '</b> · ' + esc(t().winTieBody) +
+      '<div class="win-tied">' + w.tied.map(esc).join(' · ') + '</div></div>';
+    return h + '</div>';
+  }
+
+  function roundResultHtml(res, noTitle) {
+    var h = noTitle ? '<p class="muted small">' + esc(t().voters(res.voters)) + '</p>' :
+      '<span class="listbadge">' + esc(res.lista) + '</span><h3>' + esc(posName(res)) + ' <span class="muted small">· ' + esc(t().voters(res.voters)) + '</span></h3>';
+    if (res.carry && res.carry.length) h += '<p class="small">' + esc(t().elected) + ': <b>' + res.carry.map(esc).join(', ') + '</b></p>';
+    res.rows.forEach(function (row) {
+      var badge = row.mark === 'top' ? '<span class="badge b-ok">' + esc(t().elected) + '</span>' : (row.mark === 'tie' ? '<span class="badge b-warn">' + esc(t().tie) + '</span>' : '');
+      h += '<div class="res-row' + (row.mark === 'top' ? ' lead' : '') + '"><div class="res-top"><span class="nm">' + esc(row.name) + ' ' + badge + '</span>' +
+        '<span class="v">' + esc(t().votes(row.votes)) + ' · ' + row.pct + '%</span></div><div class="bar"><i style="width:' + Math.min(100, row.pct) + '%"></i></div></div>';
+    });
+    return h;
+  }
+
+  function summaryHtml(list) {
+    var h = '<h2>' + esc(t().resultsTitle) + '</h2>', lastList = '';
+    list.forEach(function (p) {
+      if (p.lista !== lastList) { h += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
+      var st = p.state === 'done' ? '<b>' + (p.elected.length ? p.elected.map(esc).join(', ') : '–') + '</b>' :
+        p.state === 'tie' ? '<span class="badge b-warn">' + esc(t().tieNeeds) + '</span> ' + p.tied.map(esc).join(', ') :
+        p.state === 'empty' ? '<span class="muted">' + esc(t().noVotes) + '</span>' : '<span class="muted">' + esc(t().pending) + '</span>';
+      h += '<div class="member"><div class="nm">' + esc(posName(p)) + '</div><div>' + st + '</div></div>';
+    });
+    return h;
+  }
+
+  function summaryText(list) {
+    var L = [(cfg.church_name ? cfg.church_name + ' · ' : '') + (S.lang === 'en' ? cfg.title_en : cfg.title_es)], lastList = '';
+    list.forEach(function (p) {
+      if (p.lista !== lastList) { L.push('', p.lista.toUpperCase()); lastList = p.lista; }
+      var st = p.state === 'done' ? p.elected.join(', ') : p.state === 'tie' ? t().tieNeeds + ' (' + p.tied.join(', ') + ')' : p.state === 'empty' ? t().noVotes : t().pending;
+      L.push(posName(p) + ': ' + st);
+      if (p.last) p.last.rows.forEach(function (r) { L.push('   ' + r.name + ' ' + r.votes); });
+    });
+    return L.join('\n');
+  }
+
+  function posterHtml(reg) {
+    var es = T.es, en = T.en;
+    var url = (BOOT.url || '') + (reg ? '?page=registro' : '');
+    return '<div class="poster"><img class="plogo" src="' + LOGO + '" alt="' + esc(cfg.church_name || '') + '">' +
+      '<h1>' + esc(reg ? es.regTitle : cfg.title_es) + '</h1><div class="muted">' + esc(reg ? en.regTitle : cfg.title_en) + '</div><div class="rule"></div>' +
+      '<div class="qr">' + qrSvg(url) + '</div>' +
+      '<div class="scan">' + esc(reg ? es.scanReg : es.scan) + '</div><div class="muted" style="font-size:20px;font-weight:700">' + esc(reg ? en.scanReg : en.scan) + '</div>' +
+      '<ol>' + [1, 2, 3].map(function (n) {
+        var k = (reg ? 'rstep' : 'step') + n;
+        return '<li>' + esc(es[k]) + '<br><span class="muted small">' + esc(en[k]) + '</span></li>';
+      }).join('') + '</ol><p class="small" style="margin:12px 0 0">' + esc(es.noOpen) + '<br><span class="muted">' + esc(en.noOpen) + '</span></p><div class="url">' + esc(url) + '</div></div>' +
+      '<div class="noprint" style="margin-top:14px"><p class="muted small center">' + esc(es.posterHelp) + ' · ' + esc(en.posterHelp) + '</p>' +
+      '<button class="btn primary" data-action="print">' + esc(es.print) + ' / ' + esc(en.print) + '</button></div>';
+  }
+
+  /* ---------------- staff panel ---------------- */
+  function roleName(r) { return { director: t().roleDirector, pastor: t().rolePastor, secretary: t().roleSecretary, treasurer: t().roleTreasurer }[r] || r; }
+  function staffHtml() {
+    var st = S.staff;
+    var tabs = [['live', t().tLive], ['members', t().tMembers], ['results', t().tResults]];
+    var h = '<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:12px">' +
+      '<div><b>' + esc(t().staffTitle) + '</b> <span class="badge b-mut">' + esc(roleName(st.role)) + '</span></div>' +
+      '<button class="mini" data-action="staffOut">' + esc(t().signOut) + '</button></div>' +
+      '<div class="tabs" role="tablist">' + tabs.map(function (x) {
+        return '<button class="tab" role="tab" aria-selected="' + (st.tab === x[0]) + '" data-action="tab" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>';
+      }).join('') + '</div><div id="msg" class="msg" role="status"></div>';
+    if (st.tab === 'live') h += st.data ? liveTabHtml() : spinner();
+    else if (st.tab === 'members') h += membersTabHtml();
+    else h += st.data ? resultsTabHtml() : spinner();
+    return h;
+  }
+
+  function liveTabHtml() {
+    var d = S.staff.data, m = d.meeting, live = d.live || {}, r = live.round;
+    var h = '';
+    if (!m || !m.open) {
+      h += '<div class="card center">' + (can('meeting') ? '<button class="btn primary" data-action="openMeeting">' + esc(t().openMeeting) + '</button>' : '<p class="muted">' + esc(t().waitMeeting) + '</p>') + '</div>';
+      return h + positionsHtml(false);
+    }
+    h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="hint" style="margin:0">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div></div>' +
+      '<div style="text-align:right"><div class="hint" style="margin:0">' + esc(t().present) + '</div><div style="font-size:28px;font-weight:800" id="presTotal">' + d.present.total + '</div>' +
+      '<div class="small muted" id="presSplit">' + presentSplit(d.present) + '</div></div></div>' +
+      '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button></div>';
+    if (r) h += roundCardHtml(r, live.show);
+    h += positionsHtml(r && r.status === 'open');
+    if (can('meeting')) h += '<div class="card"><button class="btn secondary" data-action="closeMeeting">' + esc(t().closeMeeting) + '</button></div>';
+    return h;
+  }
+  function presentSplit(p) { return esc(t().men) + ' ' + p.men + ' · ' + esc(t().women) + ' ' + p.women + ' · ' + esc(t().youth) + ' ' + p.youth; }
+
+  function roundCardHtml(r, show) {
+    var d = S.staff.data;
+    var h = '<div class="card"><span class="listbadge">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><h2>' + esc(posName(r)) + (r.tieOf ? ' <span class="badge b-warn">' + esc(t().startTie) + '</span>' : '') + '</h2>';
+    if (r.status === 'open') {
+      h += countdownHtml() + '<p class="center"><b id="votesRecv">' + d.votesReceived + '</b> ' + esc(t().received) + '</p>' +
+        '<p class="small muted center">' + r.candidates.map(esc).join(' · ') + '</p>' +
+        '<div class="row"><button class="btn secondary" data-action="addTime">' + esc(t().addTime) + '</button><button class="btn secondary" data-action="stopNow">' + esc(t().stopNow) + '</button></div>';
+    } else {
+      var res = lastResultFor(r.id);
+      if (!res) h += '<p class="center muted">' + esc(t().counting) + '</p>';
+      else {
+        h += roundResultHtml(res, true);
+        var tie = res.rows.some(function (x) { return x.mark === 'tie'; });
+        h += '<button class="btn secondary" data-action="showResult" data-show="' + (show ? '0' : '1') + '" style="margin-top:12px">' + esc(show ? t().hideOnScreen : t().showOnScreen) + '</button>' +
+          '<p class="small muted center" style="margin:6px 0 0">' + esc(t().winNote) + '</p>';
+        if (tie) h += '<button class="btn primary" data-action="tieBreak" data-round="' + esc(res.id) + '" data-key="' + esc(res.posKey) + '">' + esc(t().startTie) + '</button>';
+      }
+    }
+    return h + '</div>';
+  }
+  function lastResultFor(roundId) {
+    var sum = (S.staff.data && S.staff.data.summary) || [];
+    for (var i = 0; i < sum.length; i++) if (sum[i].last && sum[i].last.id === roundId) return sum[i].last;
+    return S.staff.lastResult && S.staff.lastResult.id === roundId ? S.staff.lastResult : null;
+  }
+
+  function positionsHtml(roundRunning) {
+    var st = S.staff, sum = (st.data && st.data.summary) || [];
+    var h = '<div class="card"><h3>' + esc(t().positions) + '</h3><p class="hint">' + esc(t().pickPosition) + '</p>', lastList = '';
+    sum.forEach(function (p) {
+      if (p.lista !== lastList) { h += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
+      var state = p.state === 'done' ? '<br><span class="badge b-ok">' + esc(t().elected) + '</span> <b>' + p.elected.map(esc).join(', ') + '</b>' :
+        p.state === 'tie' ? '<br><span class="badge b-warn">' + esc(t().tieNeeds) + '</span>' : p.state === 'empty' ? '<br><span class="badge b-mut">' + esc(t().noVotes) + '</span>' : '';
+      h += '<button class="posrow" data-action="openPos" data-key="' + esc(p.key) + '"><span><span class="t">' + esc(posName(p)) + '</span><br><span class="s">' + esc(whoLabel(p.who)) + ' · ' + esc(t().voteFor(p.seats)) + '</span>' + state + '</span><span class="s" aria-hidden="true">' + (st.pos === p.key ? '▴' : '▾') + '</span></button>';
+      if (st.pos === p.key) h += positionPanelHtml(p, roundRunning);
+    });
+    return h + '</div>';
+  }
+
+  function positionPanelHtml(p, roundRunning) {
+    var st = S.staff, list = st.cands;
+    var h = '<div class="card" style="margin:0 0 12px;border-color:var(--gold)"><h3>' + esc(t().candidates) + '</h3>';
+    if (!list) return h + spinner() + '</div>';
+    var active = list.filter(function (c) { return c.state === 'active'; });
+    if (!list.length) h += '<p class="muted">' + esc(t().noCands) + '</p>';
+    list.forEach(function (c) {
+      var badge = c.state === 'active' ? 'b-ok' : c.state === 'withdrawn' ? 'b-mut' : 'b-warn';
+      var lbl = c.state === 'active' ? t().stActive : c.state === 'withdrawn' ? t().stWithdrawn : t().stWaiting;
+      var btn = !can('candidates') || c.state === 'waiting' ? '' : '<button class="mini" data-action="' + (c.state === 'active' ? 'withdraw' : 'restore') + '" data-id="' + esc(c.id) + '">' + esc(c.state === 'active' ? t().withdraw : t().restore) + '</button>';
+      h += '<div class="member"><div><div class="nm"' + (c.state === 'withdrawn' ? ' style="text-decoration:line-through;opacity:.7"' : '') + '>' + esc(c.name) + '</div>' +
+        '<span class="badge ' + badge + '">' + esc(lbl) + '</span><span class="badge b-mut">' + esc(c.source === 'Registro' ? t().srcReg : t().srcFloor) + '</span></div>' + btn + '</div>';
+    });
+    if (can('candidates')) {
+      h += '<div class="field" style="margin-top:12px"><label for="addName">' + esc(t().addName) + '</label><div class="inline">' +
+        textInput('addName', '', t().addNamePh, 'text', ' autocapitalize="words"') + '<button class="mini solid" data-action="addCand">' + esc(t().add) + '</button></div></div>';
+    }
+    if (can('rounds')) {
+      var secs = cfg.seconds_per_position || 15;
+      h += '<button class="btn primary" data-action="startRound" data-key="' + esc(p.key) + '"' + (roundRunning || !active.length || !(S.staff.data.meeting && S.staff.data.meeting.open) ? ' disabled' : '') + '>' + esc(t().startRound(secs)) + '</button>';
+    }
+    if (p.last) h += '<details><summary>' + esc(t().prevRounds) + '</summary>' + roundResultHtml(p.last) + '</details>';
+    return h + '</div>';
+  }
+
+  function membersTabHtml() {
+    var st = S.staff, ov = st.ov;
+    if (st.editing) return memberFormHtml(st.editing);
+    var h = '<div class="card"><label for="q">' + esc(t().search) + '</label><input type="search" id="q" autocomplete="off" placeholder="' + esc(t().searchPh) + '" value="' + esc(st.query) + '">' +
+      '<div id="found" style="margin-top:8px">' + foundHtml(st.found) + '</div>' +
+      (can('members') ? '<button class="btn secondary" data-action="newMember" style="margin-top:10px">' + esc(t().addMember) + '</button>' : '') + '</div>';
+    h += '<div class="card"><h3>' + esc(t().pendingTitle) + '</h3>' + (ov ? '<p class="hint">' + esc(t().counts(ov.counts)) + '</p>' : '') +
+      (st.pending ? (st.pending.length ? foundHtml(st.pending) : '<p class="muted">' + esc(t().noPending) + '</p>') : spinner()) + '</div>';
+    if (ov && ov.locked.length) {
+      h += '<div class="card"><h3>' + esc(t().lockedTitle) + '</h3><p class="hint">' + esc(t().lockedHelp) + '</p>' + ov.locked.map(function (m) {
+        return '<div class="member"><span class="nm">' + esc(m.name) + '</span><button class="mini solid" data-action="unlock" data-id="' + esc(m.id) + '">' + esc(t().unlock) + '</button></div>';
+      }).join('') + '</div>';
+    }
+    if (ov && (ov.rosterIssues.length || ov.positionIssues.length)) {
+      var all = ov.positionIssues.concat(ov.rosterIssues);
+      h += '<div class="card"><h3>' + esc(t().issuesTitle) + '</h3><ul class="issues">' + all.slice(0, 30).map(function (i) { return '<li>' + fill(t().issue[i.code] || i.code, i) + '</li>'; }).join('') + '</ul></div>';
+    }
+    h += '<div class="card"><a class="btn secondary" href="' + esc((BOOT.url || '') + '?page=qr&for=registro') + '" target="_blank" rel="noopener">' + esc(t().regLinkPoster) + '</a></div>';
+    return h;
+  }
+
+  function foundHtml(list) {
+    if (!list) return '';
+    if (!list.length) return '<p class="muted">' + esc(t().noMatch) + '</p>';
+    return list.map(function (m) {
+      var b = '<span class="badge ' + (m.status === 'approved' ? 'b-ok' : m.status === 'pending' ? 'b-warn' : 'b-mut') + '">' + esc(t()['s' + m.status.charAt(0).toUpperCase() + m.status.slice(1)]) + '</span>' +
+        '<span class="badge b-mut">' + esc(groupLabel(groupOf(m.gender, m.youth)) || '?') + '</span>' +
+        (m.present ? '<span class="badge b-ok">' + esc(t().sPresent) + '</span>' : '') + (m.locked ? '<span class="badge b-bad">' + esc(t().sLocked) + '</span>' : '');
+      var a = '';
+      if (can('members') && m.status !== 'approved') a += '<button class="mini solid" data-action="setStatus" data-id="' + esc(m.id) + '" data-status="approved">' + esc(t().approve) + '</button> ';
+      if (can('members') && m.status !== 'inactive') a += '<button class="mini" data-action="setStatus" data-id="' + esc(m.id) + '" data-status="inactive">' + esc(t().deactivate) + '</button> ';
+      if (can('members')) a += '<button class="mini" data-action="editMember" data-id="' + esc(m.id) + '">' + esc(t().edit) + '</button> ';
+      if (m.locked) a += '<button class="mini solid" data-action="unlock" data-id="' + esc(m.id) + '">' + esc(t().unlock) + '</button>';
+      return '<div class="member"><div><div class="nm">' + esc(m.name) + ' <span class="muted small">' + esc(m.id) + '</span></div>' +
+        '<div class="small muted">' + esc(m.phone) + (m.address ? ' · ' + esc(m.address) : '') + '</div>' + b + '</div><div>' + a + '</div></div>';
+    }).join('');
+  }
+
+  function memberFormHtml(e) {
+    var g = groupOf(e.gender, e.youth), positions = (S.staff.data && S.staff.data.summary) || [];
+    var runs = positions.filter(function (p) { return e.gender && allowed(p, g); }).map(function (p) {
+      var on = (e.runFor || []).indexOf(p.key) >= 0;
+      return '<button type="button" class="opt" role="checkbox" aria-checked="' + on + '" data-action="staffRun" data-key="' + esc(p.key) + '"><span class="box" aria-hidden="true"></span><span>' + esc(p.lista + ' · ' + posName(p)) + '</span></button>';
+    }).join('');
+    return '<div class="card"><h2>' + esc(e.id ? t().editMember : t().addMember) + (e.id ? ' <span class="muted small">' + esc(e.id) + '</span>' : '') + '</h2>' +
+      '<div id="msg2" class="msg bad" role="alert"></div>' +
+      field('en', t().fName, textInput('en', e.name, '', 'text', ' autocapitalize="words"')) +
+      field('ep', t().fPhoneStaff, textInput('ep', e.phone, '', 'tel', ' inputmode="tel"')) +
+      '<div class="field"><label>' + esc(t().fGender) + '</label>' + seg('egender', [['men', t().fMan], ['women', t().fWoman]], e.gender) + '</div>' +
+      '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!e.youth + '" data-action="eyouth"><span class="box" aria-hidden="true"></span><span>' + esc(t().fYouth) + '</span></button></div>' +
+      field('ea', t().fAddress, textInput('ea', e.address, '', 'text')) +
+      '<div class="field"><label>' + esc(t().fStatus) + '</label>' + seg('estatus', [['approved', t().sApproved], ['pending', t().sPending], ['inactive', t().sInactive]], e.status || 'approved') + '</div>' +
+      (runs ? '<div class="field"><label>' + esc(t().fRun) + '</label>' + runs + '</div>' : '') +
+      '<div class="field"><label for="eo">' + esc(t().fNotes) + '</label><textarea class="note" id="eo">' + esc(e.notes || '') + '</textarea></div>' +
+      '<button class="btn primary" data-action="saveMember" id="saveBtn">' + esc(t().save) + '</button>' +
+      '<button class="btn secondary" data-action="cancelEdit">' + esc(t().cancel) + '</button></div>';
+  }
+
+  function resultsTabHtml() {
+    var d = S.staff.data;
+    var h = '<div class="card">' + summaryHtml(d.summary) + '<button class="btn secondary" data-action="copy" style="margin-top:12px">' + esc(t().copy) + '</button><div id="copyBox"></div></div>';
+    if (can('final')) {
+      var pub = S.staff.ov && S.staff.ov.finalPublic;
+      h += '<div class="card">' + (pub ? '<div class="msg ok">' + esc(t().published) + '</div>' : '') +
+        '<button class="btn ' + (pub ? 'secondary' : 'primary') + '" data-action="publishFinal" data-on="' + (pub ? '0' : '1') + '">' + esc(pub ? t().unpublish : t().publish) + '</button></div>' +
+        '<div class="card"><details><summary>' + esc(t().resetTitle) + '</summary><p class="small" style="margin-top:8px">' + esc(t().resetBody) + '</p>' +
+        '<div class="field"><input type="text" id="resetWord" autocomplete="off" autocapitalize="characters"></div>' +
+        '<button class="btn danger" data-action="reset">' + esc(t().resetBtn) + '</button></details></div>';
+    }
+    return h;
+  }
+
+  function projectorHtml() {
+    var d = S.staff.data || {}, m = d.meeting, live = S.live || d.live || {}, r = live.round;
+    var h = '<div class="proj">';
+    if (r && r.status === 'open' && r.endsAt + 3000 > serverNow()) {
+      h += '<img class="plogo sm" src="' + LOGO + '" alt=""><br><span class="listbadge" style="font-size:22px">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><div class="pos-title">' + esc(posName(r)) + '</div>' +
+        countdownHtml() + '<div class="small muted" style="font-size:22px">' + esc(t().voteFor(r.seats)) + '</div><div class="cands">' + r.candidates.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+    } else if (r && r.status === 'closed' && live.show && live.show.id === r.id) {
+      h += winnerHtml(live.show, true);
+    } else {
+      h += '<img class="plogo" src="' + LOGO + '" alt=""><h1>' + esc(S.lang === 'en' ? cfg.title_en : cfg.title_es) + '</h1>';
+      if (m && m.open) h += '<div class="hint" style="font-size:24px">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div>' +
+        '<div class="pq">' + qrSvg(BOOT.url || '') + '</div><div style="font-size:24px;font-weight:700">' + esc(t().scan) + '</div>' +
+        '<div class="muted" style="font-size:18px;margin-top:6px">' + esc(t().noOpen) + '</div>';
+      if (r && r.status !== 'open') h += '<p class="muted" style="font-size:22px;margin-top:16px">' + esc(t().closedRound(r.lista + ' · ' + posName(r))) + '</p>';
+    }
+    return h + '</div><button class="mini proj-exit noprint" data-action="exitProjector">' + esc(t().exitProjector) + '</button>';
+  }
+
+  /* ================================================================ */
+  /* After-render hooks                                               */
+  /* ================================================================ */
+  function digitsOnly(id, max) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener('input', function () { el.value = el.value.replace(/\D/g, '').slice(0, max); });
+    el.addEventListener('paste', function (e) {
+      var d = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '');
+      if (d.length > max) { e.preventDefault(); el.value = d.slice(-max); }
+    });
+  }
+  var AFTER = {
+    regLookup: function () {
+      digitsOnly('dg', 4);
+      $('lookForm').addEventListener('submit', function (e) { e.preventDefault(); regLookup(); });
+    },
+    regForm: function () { bindRegForm(false); },
+    regUpdate: function () { bindRegForm(true); },
+    signin: function () {
+      digitsOnly('dg', 4); digitsOnly('rc', 4);
+      ['nm', 'dg', 'rc'].forEach(function (id) { $(id).addEventListener('input', function () { S.sign[{ nm: 'name', dg: 'digits', rc: 'room' }[id]] = $(id).value; }); });
+      $('signForm').addEventListener('submit', function (e) { e.preventDefault(); voterSignIn(); });
+      if (S.flash) { setMsg(S.flash); S.flash = null; }
+    },
+    wait: function () { tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); },
+    round: function () {
+      timers.tick = setInterval(function () {
+        if (tickCountdown() <= 0) { decideVoter(); }
+      }, 250);
+      tickCountdown();
+      schedulePoll(4000);
+    },
+    closed: function () { schedulePublic(); },
+    staffPin: function () {
+      $('pinForm').addEventListener('submit', function (e) { e.preventDefault(); staffSignIn(); });
+      setTimeout(function () { var p = $('pin'); if (p) p.focus(); }, 50);
+      if (S.flash) { setMsg(S.flash); S.flash = null; }
+    },
+    staff: function () {
+      if (S.staff.flash) { setMsg(S.staff.flash.text, S.staff.flash.kind); S.staff.flash = null; }
+      var an = $('addName');
+      if (an) an.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('[data-action=addCand]').click(); } });
+      var q = $('q');
+      if (q) {
+        var deb;
+        q.addEventListener('input', function () { S.staff.query = q.value; clearTimeout(deb); deb = setTimeout(findMembers, 300); });
+      }
+      if (S.staff.tab === 'live' || S.staff.projector) {
+        tickCountdown();
+        timers.tick = setInterval(staffTick, 250);
+        scheduleStaff();
+      }
+    }
+  };
+
+  function bindRegForm(update) {
+    var f = S.reg.form;
+    digitsOnly('rp', 11);
+    [['rn', 'name'], ['rp', 'phone'], ['ra', 'address']].forEach(function (x) { $(x[0]).addEventListener('input', function () { f[x[1]] = $(x[0]).value; }); });
+    $('regForm').addEventListener('submit', function (e) { e.preventDefault(); regSubmit(update); });
+  }
+
+  /* ================================================================ */
+  /* Registration flow                                                */
+  /* ================================================================ */
+  function startRegister() {
+    call('getRegisterInfo').then(function (res) {
+      if (!res.ok) return go('error');
+      cfg = res.config; S.reg.positions = res.positions;
+      go('regHome');
+    });
+  }
+  function regLookup() {
+    var name = $('nm').value.trim(), digits = $('dg').value.trim();
+    S.sign.name = name; S.sign.digits = digits;
+    busyBtn('lookBtn', t().checking);
+    call('memberLookup', name, digits).then(function (res) {
+      busyBtn('lookBtn');
+      if (!res.ok) return setMsg(errText(res.code));
+      S.reg.token = res.token; S.reg.member = res.member; S.reg.positions = res.positions;
+      S.reg.form = { name: res.member.name, phone: '', gender: res.member.gender, youth: res.member.youth, address: '', runFor: res.runFor };
+      go('regUpdate');
+    });
+  }
+  function regSubmit(update) {
+    var f = S.reg.form;
+    if (!f.gender) return setMsg(errText('needGender'));
+    var g = groupOf(f.gender, f.youth);
+    var runFor = f.runFor.filter(function (k) { return S.reg.positions.some(function (p) { return p.key === k && allowed(p, g); }); });
+    var payload = { name: f.name, phone: f.phone, gender: f.gender === 'men' ? 'Hombre' : 'Mujer', youth: !!f.youth, address: f.address, runFor: runFor };
+    busyBtn('regBtn', t().sending);
+    var p = update ? call('memberUpdate', S.reg.token, payload) : call('publicRegister', payload);
+    p.then(function (res) {
+      busyBtn('regBtn');
+      if (!res.ok) { if (res.code === 'sessionExpired') { S.flash = errText(res.code); return go('regLookup'); } return setMsg(errText(res.code)); }
+      S.reg.result = { update: update, needsApproval: !!res.needsApproval };
+      S.reg.form = { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] };
+      S.reg.token = null; S.sign = { name: '', digits: '', group: '', room: '' };
+      go('regDone');
+    });
+  }
+
+  /* ================================================================ */
+  /* Voting flow                                                      */
+  /* ================================================================ */
+  function startVote() {
+    if (S.voter && S.voter.token) { go('loading'); return pollLive(); }
+    call('getPublicState').then(function (res) {
+      if (S.screen === 'staff' || S.screen === 'staffPin') return;
+      if (!res.ok) return go('error');
+      cfg = res.config; S.summary = res.summary || null;
+      if (!res.meetingOpen && S.screen === 'closed') { stopTimers(); render(); return; }   // refresh in place, keep scroll
+      if (res.meetingOpen && S.screen === 'signin') return;
+      go(res.meetingOpen ? 'signin' : 'closed');
+    });
+  }
+  function schedulePublic() { clearTimeout(timers.pub); timers.pub = setTimeout(startVote, 15000 + Math.random() * 10000); }
+  function schedulePoll(ms) { clearTimeout(timers.poll); timers.poll = setTimeout(pollLive, ms + Math.random() * 1000); }
+
+  function pollLive() {
+    return call('liveState').then(function (res) {
+      if (S.screen === 'staff' || S.screen === 'staffPin') return;
+      if (!res.ok) { schedulePoll(4000); return; }
+      S.offset = res.now - Date.now();
+      S.live = res.live;
+      decideVoter();
+    });
+  }
+
+  function decideVoter() {
+    if (!S.voter) return startVote();
+    var live = S.live;
+    if (!live || live.meetingId !== S.voter.meetingId) { forgetVoter(); return startVote(); }
+    var r = live.round;
+    var screen = 'wait';
+    if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = 'round';
+    var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open;
+    var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
+    if (screen === S.screen && sig === S.sig) { schedulePoll(nextPoll); return; }
+    if (screen === 'round' && S.screen === 'round' && S.curRound === r.id) {
+      S.sig = sig; schedulePoll(nextPoll); return;   // only the end time changed (+15 s): keep the screen and the choices
+    }
+    S.curRound = screen === 'round' ? r.id : null;
+    stopTimers(); S.screen = screen; render(); S.sig = sig;
+  }
+
+  function voterSignIn() {
+    var s = S.sign;
+    s.name = $('nm').value.trim(); s.digits = $('dg').value; s.room = $('rc').value;
+    if (!s.group) return setMsg(t().fGroup + '…');
+    busyBtn('signBtn', t().checking);
+    call('voterSignIn', s.name, s.digits, s.group, s.room).then(function (res) {
+      busyBtn('signBtn');
+      if (!res.ok) { if (res.code === 'notOpen') return startVote(); return setMsg(errText(res.code)); }
+      S.voter = { token: res.token, name: res.voterName, group: res.group, meetingId: res.token.split('.')[0], picks: {}, sent: {} };
+      store.set('cv.voter', JSON.stringify(S.voter), true);
+      S.sign = { name: '', digits: '', group: '', room: '' };
+      go('loading'); pollLive();
+    });
+  }
+  function forgetVoter() { S.voter = null; store.del('cv.voter', true); }
+
+  function pick(el) {
+    var r = S.live.round, j = +el.getAttribute('data-c');
+    var sel = (S.voter.picks[r.id] = S.voter.picks[r.id] || []);
+    var at = sel.indexOf(j), limit = $('limit');
+    limit.hidden = true;
+    if (at >= 0) sel.splice(at, 1);
+    else if (r.seats === 1) { sel.length = 0; sel.push(j); }
+    else if (sel.length < r.seats) sel.push(j);
+    else { limit.textContent = t().maxReached(r.seats); limit.hidden = false; return; }
+    document.querySelectorAll('.opt[data-c]').forEach(function (b) { b.setAttribute('aria-checked', String(sel.indexOf(+b.getAttribute('data-c')) >= 0)); });
+    var sent = S.voter.sent[r.id];
+    if (sent) {   // already voted: say clearly whether the new choice is saved yet
+      var same = sent.length === sel.length && sent.every(function (x) { return sel.indexOf(x) >= 0; });
+      if ($('sentOk')) $('sentOk').hidden = !same;
+      if ($('sentChanged')) $('sentChanged').hidden = same;
+    }
+  }
+  function sendVote() {
+    var r = S.live.round, sel = S.voter.picks[r.id] || [];
+    if (!sel.length) return setMsg(t().pickFirst);
+    busyBtn('voteBtn', t().sending);
+    var attempt = 0;
+    var once = function () {
+      attempt++;
+      return call('voterVote', S.voter.token, r.id, sel.slice()).then(function (res) {
+        if (res.ok) {
+          S.voter.sent[r.id] = sel.slice();
+          store.set('cv.voter', JSON.stringify(S.voter), true);
+          if (S.screen === 'round') { stopTimers(); render(); }
+          return;
+        }
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 3 && serverNow() < r.endsAt + 2500) return new Promise(function (ok) { setTimeout(ok, 700); }).then(once);
+        busyBtn('voteBtn');
+        if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
+        setMsg(errText(res.code));
+      });
+    };
+    once();
+  }
+
+  /* ================================================================ */
+  /* Staff flow                                                       */
+  /* ================================================================ */
+  function staffSignIn() {
+    var pin = $('pin').value;
+    busyBtn('pinBtn', t().checking);
+    call('staffSignIn', pin).then(function (res) {
+      busyBtn('pinBtn');
+      if (!res.ok) { $('pin').value = ''; return setMsg(errText(res.code)); }
+      var st = S.staff;
+      st.token = res.token; st.role = res.role; st.who = res.who; st.can = res.can; st.tab = 'live'; st.data = null;
+      store.set('cv.staff', res.token, true); store.set('cv.role', res.role, true); store.set('cv.who', res.who, true); store.set('cv.can', JSON.stringify(res.can), true);
+      openStaff();
+    });
+  }
+  function openStaff() { go('staff'); loadStaffLive(); loadOverview(); }
+  function staffExpired() {
+    ['cv.staff', 'cv.role', 'cv.who', 'cv.can'].forEach(function (k) { store.del(k, true); });
+    S.staff.token = null; S.staff.projector = false;
+    S.flash = errText('staffExpired');
+    go('staffPin');
+  }
+  function staffFail(res) {
+    if (res.code === 'staffExpired') { staffExpired(); return true; }
+    setMsg(errText(res.code));
+    return false;
+  }
+
+  function scheduleStaff() {
+    clearTimeout(timers.staff);
+    var d = S.staff.data, r = d && d.live && d.live.round;
+    var running = r && r.status === 'open';
+    timers.staff = setTimeout(S.staff.projector ? projectorPoll : loadStaffLive, running ? 2000 : 5000);
+  }
+
+  function staffSig() {
+    var d = S.staff.data;
+    if (!d) return '';
+    var r = d.live && d.live.round;
+    return [S.staff.tab, d.meeting && d.meeting.open, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
+      JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1].join('|');
+  }
+
+  function loadStaffLive() {
+    return call('staffLive', S.staff.token).then(function (res) {
+      if (S.screen !== 'staff') return;
+      if (!res.ok) { if (res.code === 'staffExpired') return staffExpired(); scheduleStaff(); return; }
+      S.offset = res.now - Date.now();
+      S.staff.can = res.can; S.staff.role = res.role;
+      var before = staffSig(), hadData = !!S.staff.data;
+      S.staff.data = res;
+      if (S.staff.editing && !hadData) { keepEdit(); return; }
+      S.live = res.live;
+      if (S.staff.tab === 'live' || S.staff.tab === 'results') {
+        if (staffSig() !== before && !(document.activeElement && /^(addName|resetWord)$/.test(document.activeElement.id))) { stopTimers(); render(); return; }
+        var vr = $('votesRecv'); if (vr) vr.textContent = res.votesReceived;
+        var pt = $('presTotal'); if (pt) { pt.textContent = res.present.total; $('presSplit').innerHTML = presentSplit(res.present); }
+      }
+      scheduleStaff();
+    });
+  }
+
+  function projectorPoll() {
+    // The projector reads the shared cache every 2 s, and the room code every 20 s.
+    var now = Date.now();
+    var needFull = !S.staff.projLast || now - S.staff.projLast > 20000;
+    var p = needFull ? call('staffLive', S.staff.token) : call('liveState');
+    p.then(function (res) {
+      if (!S.staff.projector || S.screen !== 'staff') return;
+      if (res.ok) {
+        S.offset = res.now - Date.now();
+        var before = projSig();
+        if (needFull) { S.staff.data = res; S.staff.projLast = now; }
+        S.live = res.live;
+        if (projSig() !== before) { stopTimers(); render(); return; }   // redraw only when what is on screen changed
+      } else if (res.code === 'staffExpired') return staffExpired();
+      clearTimeout(timers.staff);
+      timers.staff = setTimeout(projectorPoll, 2000);
+    });
+  }
+  function projSig() {
+    var l = S.live || {}, r = l.round, m = (S.staff.data || {}).meeting;
+    return (r ? r.id + r.status + r.endsAt : '') + '|' + (l.show ? l.show.id : '') + '|' + (m ? m.open + ':' + m.code : '') + '|' + S.lang;
+  }
+
+  function staffTick() {
+    var left = tickCountdown();
+    var d = S.staff.data, r = d && d.live && d.live.round;
+    if (!S.staff.projector && r && r.status === 'open' && serverNow() > r.endsAt + 4200 && !S.staff.closing && can('rounds')) {
+      S.staff.closing = true;
+      call('staffCloseRound', S.staff.token).then(function (res) {
+        S.staff.closing = false;
+        if (res.ok && res.result) S.staff.lastResult = res.result;
+        loadStaffLive();
+      });
+    }
+    if (S.staff.projector && r && r.status === 'open' && left <= 0 && !S.staff.projRefreshed) { S.staff.projRefreshed = true; setTimeout(function () { S.staff.projRefreshed = false; }, 3000); }
+  }
+
+  function loadOverview() {
+    return call('staffOverview', S.staff.token).then(function (res) {
+      if (!res.ok) { if (res.code === 'staffExpired') staffExpired(); return; }
+      S.staff.ov = res;
+      if (S.screen === 'staff' && S.staff.tab !== 'live' && !S.staff.editing) render();
+    });
+  }
+  function loadPending() {
+    return call('staffListPending', S.staff.token).then(function (res) {
+      if (!res.ok) { if (res.code === 'staffExpired') staffExpired(); return; }
+      S.staff.pending = res.members;
+      if (S.screen === 'staff' && S.staff.tab === 'members' && !S.staff.editing) render();
+    });
+  }
+  function findMembers() {
+    var q = S.staff.query.trim();
+    if (!q) { S.staff.found = null; var f0 = $('found'); if (f0) f0.innerHTML = ''; return; }
+    call('staffFindMember', S.staff.token, q).then(function (res) {
+      if (!res.ok) { if (res.code === 'staffExpired') staffExpired(); return; }
+      if (q !== S.staff.query.trim()) return;
+      S.staff.found = res.members;
+      var f = $('found'); if (f) f.innerHTML = foundHtml(res.members);
+    });
+  }
+  function loadCands(key) {
+    S.staff.cands = null;
+    return call('staffCandidates', S.staff.token, key).then(function (res) {
+      if (!res.ok) { if (res.code === 'staffExpired') staffExpired(); return; }
+      if (S.staff.pos !== key) return;
+      S.staff.cands = res.candidates;
+      if (S.screen === 'staff') { stopTimers(); render(); }
+    });
+  }
+  function findRecord(id) {
+    var lists = [S.staff.found || [], S.staff.pending || []];
+    for (var i = 0; i < lists.length; i++) for (var j = 0; j < lists[i].length; j++) if (lists[i][j].id === id) return lists[i][j];
+    return null;
+  }
+  function act(fn, args, okText, then) {
+    setMsg('');
+    return call.apply(null, [fn, S.staff.token].concat(args || [])).then(function (res) {
+      if (!res.ok) { staffFail(res); return res; }
+      if (okText) S.staff.flash = { text: okText, kind: 'ok' };
+      if (then) then(res);
+      return res;
+    });
+  }
+  function confirmBox(title, body, yesLabel, danger) {
+    return new Promise(function (resolve) {
+      var m = $('modal');
+      $('modalBody').innerHTML = '<h2>' + esc(title) + '</h2><p class="muted">' + esc(body) + '</p>' +
+        '<button class="btn ' + (danger ? 'danger' : 'primary') + '" id="mYes">' + esc(yesLabel || t().yes) + '</button>' +
+        '<button class="btn secondary" id="mNo">' + esc(t().cancel) + '</button>';
+      m.hidden = false;
+      var done = function (v) { m.hidden = true; resolve(v); };
+      $('mYes').onclick = function () { done(true); };
+      $('mNo').onclick = function () { done(false); };
+      m.onclick = function (e) { if (e.target === m) done(false); };
+    });
+  }
+  function copyText(text) {
+    var box = $('copyBox');
+    var manual = function () { box.innerHTML = '<p class="small" style="margin-top:10px">' + esc(t().copyManual) + '</p><textarea readonly>' + esc(text) + '</textarea>'; var ta = box.querySelector('textarea'); ta.focus(); ta.select(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { setMsg(t().copied, 'ok'); }, manual);
+    else manual();
+  }
+
+  /* ================================================================ */
+  /* Clicks                                                           */
+  /* ================================================================ */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action],[data-seg]');
+    if (!el || el.disabled) return;
+    var segName = el.getAttribute('data-seg');
+    if (segName) {
+      var val = el.getAttribute('data-val');
+      el.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+      if (segName === 'group') S.sign.group = val;
+      if (segName === 'gender') { S.reg.form.gender = val; refreshRuns(); }
+      if (segName === 'egender') { S.staff.editing.gender = val; keepEdit(); }
+      if (segName === 'estatus') S.staff.editing.status = val;
+      return;
+    }
+    var a = el.getAttribute('data-action'), id = el.getAttribute('data-id'), key = el.getAttribute('data-key');
+    var st = S.staff;
+    switch (a) {
+      case 'lang': S.lang = S.lang === 'es' ? 'en' : 'es'; store.set('cv.lang', S.lang); if (S.screen === 'staff' && st.editing) keepEdit(); else { stopTimers(); render(); } break;
+      case 'reload': BOOT.page === 'register' ? startRegister() : (go('loading'), startVote()); break;
+      case 'print': window.print(); break;
+      // registration
+      case 'regHome': S.reg.form = { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] }; go('regHome'); break;
+      case 'regNew': go('regForm'); break;
+      case 'regLookup': go('regLookup'); break;
+      case 'youth': S.reg.form.youth = !S.reg.form.youth; el.setAttribute('aria-checked', String(S.reg.form.youth)); refreshRuns(); break;
+      case 'runFor':
+        var rf = S.reg.form.runFor, at = rf.indexOf(key);
+        if (at >= 0) rf.splice(at, 1); else rf.push(key);
+        el.setAttribute('aria-checked', String(at < 0));
+        break;
+      // voting
+      case 'pick': pick(el); break;
+      case 'sendVote': sendVote(); break;
+      case 'voterOut': confirmBox(t().signOutQ, t().signOutBody, t().signOutVoter).then(function (y) { if (y) { forgetVoter(); go('loading'); startVote(); } }); break;
+      // staff
+      case 'staff': if (st.token) openStaff(); else go('staffPin'); break;
+      case 'staffOut':
+        call('staffSignOut', st.token);
+        ['cv.staff', 'cv.role', 'cv.who', 'cv.can'].forEach(function (k) { store.del(k, true); });
+        S.staff = { token: null, role: null, can: [], tab: 'live', ov: null, data: null, pos: null, cands: null, found: null, pending: null, query: '', editing: null, projector: false };
+        go('loading'); startVote();
+        break;
+      case 'tab':
+        st.tab = el.getAttribute('data-tab'); st.editing = null; go('staff');
+        if (st.tab === 'members') { loadOverview(); loadPending(); if (st.query) findMembers(); } else { loadStaffLive(); loadOverview(); }
+        break;
+      case 'projector': st.projector = true; st.projLast = 0; go('staff'); projectorPoll(); break;
+      case 'exitProjector': st.projector = false; go('staff'); loadStaffLive(); break;
+      case 'openMeeting':
+        confirmBox(t().openMeetingQ, t().openMeetingBody, t().openMeeting).then(function (y) { if (y) act('staffOpenMeeting', [], null, loadStaffLive); });
+        break;
+      case 'closeMeeting':
+        confirmBox(t().closeMeetingQ, t().closeMeetingBody, t().closeMeeting, true).then(function (y) { if (y) act('staffCloseMeeting', [], null, loadStaffLive); });
+        break;
+      case 'openPos': st.pos = st.pos === key ? null : key; st.cands = null; stopTimers(); render(); if (st.pos) loadCands(key); scheduleStaff(); break;
+      case 'addCand':
+        var nm = ($('addName') || {}).value || '';
+        if (!nm.trim()) break;
+        act('staffAddCandidate', [st.pos, nm], null, function () { loadCands(st.pos); loadStaffLive(); });
+        break;
+      case 'withdraw': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
+      case 'restore': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
+      case 'startRound': act('staffStartRound', [key], null, function () { st.pos = null; st.cands = null; loadStaffLive(); window.scrollTo(0, 0); }); break;
+      case 'tieBreak': act('staffStartRound', [key, el.getAttribute('data-round')], null, function () { loadStaffLive(); window.scrollTo(0, 0); }); break;
+      case 'addTime': act('staffAddTime', [15], null, loadStaffLive); break;
+      case 'stopNow': act('staffStopNow', [], null, loadStaffLive); break;
+      case 'showResult': act('staffShowResult', [el.getAttribute('data-show') === '1'], null, loadStaffLive); break;
+      case 'copy': copyText(summaryText(st.data.summary)); break;
+      case 'publishFinal': act('staffPublishFinal', [el.getAttribute('data-on') === '1'], null, function () { loadOverview().then(function () { stopTimers(); render(); }); }); break;
+      case 'reset': act('staffReset', [($('resetWord') || {}).value || ''], t().resetDone, function () { st.lastResult = null; loadStaffLive(); }); break;
+      // members
+      case 'setStatus': act('staffSetStatus', [id, el.getAttribute('data-status')], t().done, function () { loadPending(); loadOverview(); findMembers(); }); break;
+      case 'unlock': act('staffUnlock', [id], t().done, function () { loadOverview(); findMembers(); }); break;
+      case 'newMember': st.editing = { name: '', phone: '', gender: '', youth: false, address: '', status: 'approved', notes: '', runFor: [] }; ensureSummary(); go('staff'); break;
+      case 'editMember': var rec = findRecord(id); if (rec) { st.editing = JSON.parse(JSON.stringify(rec)); ensureSummary(); go('staff'); } break;
+      case 'eyouth': st.editing.youth = !st.editing.youth; keepEdit(); break;
+      case 'staffRun':
+        var er = st.editing.runFor, ei = er.indexOf(key);
+        if (ei >= 0) er.splice(ei, 1); else er.push(key);
+        el.setAttribute('aria-checked', String(ei < 0));
+        break;
+      case 'cancelEdit': st.editing = null; go('staff'); loadPending(); break;
+      case 'saveMember': saveMember(); break;
+    }
+  });
+
+  function refreshRuns() {
+    var keep = { name: ($('rn') || {}).value, phone: ($('rp') || {}).value, address: ($('ra') || {}).value };
+    var f = S.reg.form;
+    if (keep.name != null) { f.name = keep.name; f.phone = keep.phone; f.address = keep.address; }
+    render();
+  }
+  function keepEdit() {
+    var e = S.staff.editing;
+    if (!e) return;
+    ['en', 'ep', 'ea', 'eo'].forEach(function (id) { var el = $(id); if (el) e[{ en: 'name', ep: 'phone', ea: 'address', eo: 'notes' }[id]] = el.value; });
+    stopTimers(); render();
+  }
+  function ensureSummary() { if (!S.staff.data) loadStaffLive(); }
+  function saveMember() {
+    var e = S.staff.editing;
+    ['en', 'ep', 'ea', 'eo'].forEach(function (id) { e[{ en: 'name', ep: 'phone', ea: 'address', eo: 'notes' }[id]] = $(id).value; });
+    if (!e.gender) return setMsg(errText('needGender'), 'bad', 'msg2');
+    busyBtn('saveBtn', t().sending);
+    var payload = { id: e.id, name: e.name, phone: e.phone, gender: e.gender === 'men' ? 'Hombre' : 'Mujer', youth: !!e.youth, address: e.address,
+      status: { approved: 'Aprobado', pending: 'Pendiente', inactive: 'Inactivo' }[e.status || 'approved'], notes: e.notes, runFor: e.runFor || [] };
+    call('staffSaveMember', S.staff.token, payload).then(function (res) {
+      busyBtn('saveBtn');
+      if (!res.ok) { if (res.code === 'staffExpired') return staffExpired(); return setMsg(errText(res.code), 'bad', 'msg2'); }
+      S.staff.editing = null; S.staff.flash = { text: t().done, kind: 'ok' };
+      go('staff'); loadPending(); loadOverview(); findMembers();
+    });
+  }
+
+  /* ================================================================ */
+  /* Start                                                            */
+  /* ================================================================ */
+  function start() {
+    if (BOOT.page === 'qr' || BOOT.page === 'qrRegister') { go(BOOT.page); return; }
+    render();
+    if (BOOT.page === 'register') startRegister();
+    else if (S.staff.token) openStaff();
+    else startVote();
+  }
+  if (BOOT.config) { start(); return; }
+  // GitHub Pages: fetch the church settings first, then start.
+  render();
+  (function boot(tries) {
+    call('getBoot').then(function (res) {
+      if (!res || !res.ok) {
+        if (tries < 2) return setTimeout(function () { boot(tries + 1); }, 1500);
+        S.flash = errText(res && res.code); return start();
+      }
+      BOOT.config = cfg = res.config || {};
+      if (!store.get('cv.lang')) S.lang = cfg.default_language === 'en' ? 'en' : 'es';
+      var reg = BOOT.page === 'register' || BOOT.page === 'qrRegister';
+      document.title = (cfg.church_name ? cfg.church_name + ' · ' : '') + (reg ? T.es.regTitle : (S.lang === 'en' ? cfg.title_en : cfg.title_es));
+      start();
+    });
+  })(0);
+})();

@@ -1,0 +1,1306 @@
+/**
+ * ICP Clermont — Registro de miembros y Votación en vivo
+ * Member registration + live officer voting — Google Apps Script web app (Code.gs)
+ *
+ * Two links, one app:
+ *   .../exec?page=registro   Members register before voting day, update their information,
+ *                            and say which positions they want to run for. New and changed
+ *                            records wait as "Pendiente" until a code holder approves them.
+ *   .../exec                 Voting day. A code holder opens the meeting and the app shows a
+ *                            4-digit room code on the screen. Members sign in with their name,
+ *                            the last 4 digits of their phone, Caballero/Dama/Joven and the room
+ *                            code. Code holders run each position live: add names from the floor,
+ *                            withdraw anyone who will not run, start the 15-second timer, see the
+ *                            tally, and run a tie-break if needed.
+ *
+ * Personal codes, set in Project Settings > Script properties (never in this code), 6+ digits, all different:
+ *   DIRECTOR_PIN (you), PASTOR_PIN, SECRETARY_PIN, TREASURER_PIN
+ *
+ * Secrecy: while a position is open, a vote is stored under a scrambled code so a second tap
+ * replaces the first. When the position closes the app counts the votes, keeps only the
+ * anonymous choices, and erases the scrambled codes.
+ *
+ * Sheet tabs created by setup(): Config, Members, Positions, Candidates, Results, Ballots, Attendance, Log
+ */
+
+var APP = {
+  // The public page (GitHub Pages). QR codes and links point here. It calls this script through doPost.
+  PUBLIC_URL: 'https://gabrielortiz4.github.io/icp-clermont/',
+  MAX_NAME_FAILS: 5,
+  PIN_MAX_FAILS: 5,
+  PIN_PAUSE_SECONDS: 15 * 60,
+  PIN_MIN_LENGTH: 6,
+  STAFF_SESSION_SECONDS: 6 * 60 * 60,
+  VOTER_SESSION_SECONDS: 6 * 60 * 60,
+  UPDATE_SESSION_SECONDS: 20 * 60,
+  ROSTER_CACHE_SECONDS: 20,
+  REGISTRATIONS_PER_HOUR: 120,
+  GRACE_MS: 3000              // votes still accepted this long after the timer ends (phone delay)
+};
+
+var TAB = {
+  config: 'Config', members: 'Members', positions: 'Positions', candidates: 'Candidates',
+  results: 'Results', ballots: 'Ballots', attendance: 'Attendance', log: 'Log'
+};
+
+var STAFF = [
+  { prop: 'DIRECTOR_PIN', role: 'director', who: 'Director' },
+  { prop: 'PASTOR_PIN', role: 'pastor', who: 'Pastor' },
+  { prop: 'SECRETARY_PIN', role: 'secretary', who: 'Secretario(a)' },
+  { prop: 'TREASURER_PIN', role: 'treasurer', who: 'Tesorero(a)' }
+];
+var CAN = {
+  members: ['director', 'pastor', 'secretary', 'treasurer'],   // approve, add, edit members
+  rounds: ['director', 'pastor', 'secretary', 'treasurer'],    // start/stop the timer, show results
+  candidates: ['director', 'pastor', 'secretary'],             // add floor names, withdraw candidates
+  meeting: ['director', 'pastor'],                             // open/close the voting meeting
+  final: ['director']                                          // publish final results, reset
+};
+
+// Members tab columns (1-based)
+var MC = { id: 1, name: 2, phone: 3, gender: 4, youth: 5, address: 6, status: 7, registered: 8, updated: 9, notes: 10 };
+var MC_COUNT = 10;
+// Candidates tab columns
+var CC = { id: 1, lista: 2, puesto: 3, name: 4, member: 5, source: 6, status: 7, updated: 8 };
+var CC_COUNT = 8;
+
+var STATUS_LABEL = { pending: 'Pendiente', approved: 'Aprobado', inactive: 'Inactivo' };
+var GENDER_LABEL = { men: 'Hombre', women: 'Mujer' };
+var GROUP_LABEL = { men: 'Caballero', women: 'Dama', youth: 'Joven' };
+var WHO_LABEL = { all: 'Todos', men: 'Caballeros', women: 'Damas', youth: 'Jóvenes' };
+var NAME_STOPWORDS = { de: 1, del: 1, la: 1, las: 1, los: 1, y: 1, e: 1, da: 1, das: 1, 'do': 1, dos: 1 };
+
+/* ------------------------------------------------------------------ */
+/* Web app entry                                                       */
+/* ------------------------------------------------------------------ */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var isReg = function (v) { return /^(registro|register)$/i.test(v || ''); };
+  var page = p.page === 'qr' ? (isReg(p['for']) ? 'qrRegister' : 'qr') : (isReg(p.page) ? 'register' : 'vote');
+  var cfg = readConfig_();
+  var t = HtmlService.createTemplateFromFile('Index');
+  t.boot = JSON.stringify({ page: page, url: APP.PUBLIC_URL || ScriptApp.getService().getUrl(), config: cfg })
+    .replace(/</g, '\\u003c');
+  var title = page === 'register' || page === 'qrRegister' ? 'Registro de miembros' :
+    (cfg.default_language === 'en' ? cfg.title_en : cfg.title_es);
+  if (cfg.church_name) title = cfg.church_name + ' · ' + title;
+  return t.evaluate()
+    .setTitle(title)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+/* ------------------------------------------------------------------ */
+/* Public JSON API for the page on GitHub Pages                        */
+/* ------------------------------------------------------------------ */
+// Browsers call this without Google sign-in cookies, so it works even when a phone or
+// computer is signed into several Google accounts (the reason the script.google.com
+// link fails in regular browsers). Only the functions listed here can be called.
+var API_FUNCTIONS = ['getBoot', 'getRegisterInfo', 'publicRegister', 'memberLookup', 'memberUpdate',
+  'getPublicState', 'liveState', 'voterSignIn', 'voterVote',
+  'staffSignIn', 'staffSignOut', 'staffOverview', 'staffListPending', 'staffFindMember', 'staffSaveMember',
+  'staffSetStatus', 'staffUnlock', 'staffCandidates', 'staffAddCandidate', 'staffSetCandidate',
+  'staffOpenMeeting', 'staffCloseMeeting', 'staffLive', 'staffStartRound', 'staffAddTime', 'staffStopNow',
+  'staffCloseRound', 'staffShowResult', 'staffPublishFinal', 'staffReset'];
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fn = String(req.fn || '');
+    var args = Array.isArray(req.args) ? req.args.slice(0, 8) : [];
+    out = API_FUNCTIONS.indexOf(fn) < 0 ? fail_('server') : apiFunction_(fn).apply(null, args);
+  } catch (err) {
+    out = fail_('server');
+  }
+  return ContentService.createTextOutput(JSON.stringify(out == null ? fail_('server') : out))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function apiFunction_(name) {
+  return {
+    getBoot: getBoot, getRegisterInfo: getRegisterInfo, publicRegister: publicRegister, memberLookup: memberLookup,
+    memberUpdate: memberUpdate, getPublicState: getPublicState, liveState: liveState, voterSignIn: voterSignIn,
+    voterVote: voterVote, staffSignIn: staffSignIn, staffSignOut: staffSignOut, staffOverview: staffOverview,
+    staffListPending: staffListPending, staffFindMember: staffFindMember, staffSaveMember: staffSaveMember,
+    staffSetStatus: staffSetStatus, staffUnlock: staffUnlock, staffCandidates: staffCandidates,
+    staffAddCandidate: staffAddCandidate, staffSetCandidate: staffSetCandidate, staffOpenMeeting: staffOpenMeeting,
+    staffCloseMeeting: staffCloseMeeting, staffLive: staffLive, staffStartRound: staffStartRound,
+    staffAddTime: staffAddTime, staffStopNow: staffStopNow, staffCloseRound: staffCloseRound,
+    staffShowResult: staffShowResult, staffPublishFinal: staffPublishFinal, staffReset: staffReset
+  }[name];
+}
+
+// The first thing the GitHub Pages page asks for: church name, titles, language, timer.
+function getBoot() {
+  return { ok: true, config: readConfig_() };
+}
+
+/* ------------------------------------------------------------------ */
+/* Public: registration page                                           */
+/* ------------------------------------------------------------------ */
+
+function getRegisterInfo() {
+  var cfg = readConfig_();
+  return { ok: true, config: cfg, positions: readPositions_().positions.map(publicPosition_) };
+}
+
+function publicRegister(form) {
+  return withLock_(function () {
+    form = form || {};
+    if (!readConfig_().registration_open) return fail_('registrationClosed');
+    var C = cache_();
+    var n = Number(C.get('REG_COUNT')) || 0;
+    if (n >= APP.REGISTRATIONS_PER_HOUR) return fail_('busy');
+    var v = validateMember_(form, true);
+    if (v.code) return fail_(v.code);
+    var members = loadMembers_();
+    if (members.some(function (m) { return m.full === v.full && m.last4 === v.last4; })) return fail_('alreadyRegistered');
+
+    var id = nextMemberId_(members);
+    appendRow_(TAB.members, MC_COUNT, [id, v.name, v.phone, GENDER_LABEL[v.gender], v.youth ? 'Sí' : 'No', v.address,
+      STATUS_LABEL.pending, stamp_(), '', 'Se registró en línea']);
+    setNominations_({ id: id, name: v.name, group: groupOf_(v.gender, v.youth) }, form.runFor, 'Miembro');
+    C.put('REG_COUNT', String(n + 1), 3600);
+    log_('Miembro', 'Self-registration', v.name + ' (' + id + ')');
+    return { ok: true };
+  });
+}
+
+// "Update my information": the member proves who they are with name + last 4 digits.
+function memberLookup(name, last4) {
+  return withLock_(function () {
+    var found = findMember_(name, last4);
+    if (found.code) return fail_(found.code);
+    var m = found.member;
+    if (m.status === 'inactive') return fail_('notEligible');
+    var token = newId_();
+    cache_().put('U_' + token, m.id, APP.UPDATE_SESSION_SECONDS);
+    return {
+      ok: true, token: token,
+      member: { name: m.name, phoneLast4: m.last4, gender: m.gender, youth: m.youth, status: m.status },
+      runFor: activeNominations_(m.id),
+      positions: readPositions_().positions.map(publicPosition_)
+    };
+  });
+}
+
+function memberUpdate(token, form) {
+  return withLock_(function () {
+    var id = token ? cache_().get('U_' + token) : null;
+    if (!id) return fail_('sessionExpired');
+    var m = memberById_(id);
+    if (!m) return fail_('memberNotFound');
+    form = form || {};
+    if (!String(form.phone || '').replace(/\D/g, '')) form.phone = m.phone;   // blank = keep
+    if (!String(form.address || '').trim()) form.address = m.address;
+    var v = validateMember_(form, false);
+    if (v.code) return fail_(v.code);
+    var members = loadMembers_();
+    if (members.some(function (x) { return x.id !== m.id && x.full === v.full && x.last4 === v.last4; })) return fail_('alreadyRegistered');
+
+    var identityChanged = m.full !== v.full || m.phoneDigits !== phoneParts_(v.phone).digits ||
+      m.gender !== v.gender || m.youth !== v.youth;
+    var status = identityChanged && m.status === 'approved' ? 'pending' : m.status;
+    var sh = sheet_(TAB.members);
+    sh.getRange(m.row, MC.name, 1, 6).setValues([[v.name, v.phone, GENDER_LABEL[v.gender], v.youth ? 'Sí' : 'No', v.address, STATUS_LABEL[status]]]);
+    sh.getRange(m.row, MC.updated).setValue('Miembro · ' + stamp_());
+    cache_().remove('ROSTER');
+    setNominations_({ id: m.id, name: v.name, group: groupOf_(v.gender, v.youth) }, form.runFor, 'Miembro');
+    log_('Miembro', 'Updated own record', v.name + ' (' + m.id + ')' + (status !== m.status ? ': back to Pendiente' : ''));
+    return { ok: true, status: status, needsApproval: status === 'pending' };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Public: voting page                                                 */
+/* ------------------------------------------------------------------ */
+
+function getPublicState() {
+  var all = props_().getProperties();
+  var meeting = all.MEETING ? JSON.parse(all.MEETING) : null;
+  var out = { ok: true, config: readConfig_(), meetingOpen: !!(meeting && meeting.open) };
+  // Members get the winners' names only. Vote counts stay with the four code holders.
+  if (all.FINAL_PUBLIC === '1') out.summary = buildSummary_(all).map(function (p) { delete p.last; return p; });
+  return out;
+}
+
+// Polled by every phone in the room every few seconds: reads the cache only.
+function liveState() {
+  var live = readLive_();
+  return { ok: true, now: Date.now(), live: live };
+}
+
+function voterSignIn(name, last4, group, roomCode) {
+  return withLock_(function () {
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    if (String(roomCode || '').replace(/\D/g, '') !== meeting.code) return fail_('badRoomCode');
+    var found = findMember_(name, last4);
+    if (found.code) return fail_(found.code);
+    var m = found.member;
+    if (m.status === 'pending') return fail_('pendingApproval');
+    if (m.status !== 'approved') return fail_('notEligible');
+    var g = groupOf_(m.gender, m.youth);
+    if (!g) return fail_('incompleteRecord');
+    if (group !== g) return fail_('groupMismatch');
+    var exp = Date.now() + APP.VOTER_SESSION_SECONDS * 1000;
+    var token = signToken_([meeting.id, m.id, g, exp].join('.'));
+    var at = {};
+    at['AT_' + m.id] = JSON.stringify({ g: g, t: stamp_() });
+    P.setProperties(at);
+    return { ok: true, token: token, voterName: m.name, group: g };
+  });
+}
+
+// No lock: each member's vote has its own key, so a second tap simply replaces the first.
+function voterVote(token, roundId, picks) {
+  var t = verifyToken_(token);
+  if (!t) return fail_('sessionExpired');
+  var live = readLive_();
+  if (!live || live.meetingId !== t.meetingId) return fail_('sessionExpired');
+  var r = live.round;
+  if (!r || r.id !== roundId || r.status !== 'open') return fail_('roundClosed');
+  if (Date.now() > r.endsAt + APP.GRACE_MS) return fail_('roundClosed');
+  if (!(r.who === 'all' || r.who === t.group)) return fail_('notYourList');
+  if (!Array.isArray(picks)) return fail_('badBallot');
+  var seen = {}, clean = [];
+  for (var i = 0; i < picks.length; i++) {
+    var c = Number(picks[i]);
+    if (!(c >= 0 && c < r.candidates.length && Math.floor(c) === c) || seen[c]) return fail_('badBallot');
+    seen[c] = true;
+    clean.push(c);
+  }
+  if (!clean.length || clean.length > r.seats) return fail_('badBallot');
+  props_().setProperty('RV_' + r.id + '_' + hash_(t.memberId + '|' + r.id), JSON.stringify(clean.sort(function (a, b) { return a - b; })));
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff: sign-in, members                                             */
+/* ------------------------------------------------------------------ */
+
+function staffSignIn(pin) {
+  return withLock_(function () {
+    var C = cache_();
+    var fails = Number(C.get('PIN_FAILS')) || 0;
+    if (fails >= APP.PIN_MAX_FAILS) return fail_('pinPaused');
+    var codes = staffCodes_();
+    if (codes.problem) return fail_(codes.problem);
+    pin = String(pin == null ? '' : pin).trim();
+    var match = pin ? codes.list.filter(function (s) { return s.pin === pin; })[0] : null;
+    if (!match) {
+      C.put('PIN_FAILS', String(fails + 1), APP.PIN_PAUSE_SECONDS);
+      return fail_('badPin');
+    }
+    C.remove('PIN_FAILS');
+    var token = newId_();
+    C.put('T_' + token, JSON.stringify({ role: match.role, who: match.who }), APP.STAFF_SESSION_SECONDS);
+    log_(match.who, 'Signed in', '');
+    return { ok: true, token: token, role: match.role, who: match.who, can: canList_(match.role) };
+  });
+}
+
+function staffSignOut(token) {
+  if (token) cache_().remove('T_' + token);
+  return { ok: true };
+}
+
+function staffOverview(token) {
+  var s = staff_(token);
+  if (!s) return fail_('staffExpired');
+  idsReady_();
+  var members = loadMembers_();
+  var n = { approved: 0, pending: 0, inactive: 0 };
+  var all = props_().getProperties();
+  var locked = [];
+  members.forEach(function (m) {
+    n[m.status]++;
+    if ((Number(all['F_' + m.id]) || 0) >= APP.MAX_NAME_FAILS) locked.push({ id: m.id, name: m.name });
+  });
+  var pos = readPositions_();
+  var cands = loadCandidates_();
+  return {
+    ok: true, role: s.role, who: s.who, can: canList_(s.role),
+    counts: n, locked: locked,
+    registrationOpen: readConfig_().registration_open,
+    finalPublic: all.FINAL_PUBLIC === '1',
+    positions: pos.positions.map(function (p) {
+      var list = candidatesFor_(p, cands, members);
+      return { key: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats, active: list.filter(function (c) { return c.state === 'active'; }).length };
+    }),
+    positionIssues: pos.issues,
+    rosterIssues: rosterIssues_(members)
+  };
+}
+
+function staffListPending(token) {
+  var s = staff_(token);
+  if (!s) return fail_('staffExpired');
+  idsReady_();
+  var all = props_().getProperties();
+  var cands = loadCandidates_();
+  return { ok: true, members: loadMembers_().filter(function (m) { return m.status === 'pending'; }).slice(0, 200).map(function (m) { return record_(m, all, cands); }) };
+}
+
+function staffFindMember(token, query) {
+  var s = staff_(token);
+  if (!s) return fail_('staffExpired');
+  var q = foldText_(query).split(' ').filter(String);
+  var qDigits = String(query || '').replace(/\D/g, '');
+  if (!q.length) return { ok: true, members: [] };
+  idsReady_();
+  var all = props_().getProperties();
+  var cands = loadCandidates_();
+  var members = loadMembers_().filter(function (m) {
+    if (qDigits.length >= 3 && q.length === 1 && m.phoneDigits.indexOf(qDigits) >= 0) return true;
+    if (foldText_(m.id) === q.join(' ')) return true;
+    return q.every(function (part) { return m.allTokens.some(function (t) { return t.indexOf(part) === 0; }); });
+  }).slice(0, 20).map(function (m) { return record_(m, all, cands); });
+  return { ok: true, members: members };
+}
+
+function staffSaveMember(token, form) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'members')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    form = form || {};
+    var v = validateMember_(form, false);
+    if (v.code) return fail_(v.code);
+    var status = parseStatus_(form.status) || 'approved';
+    ensureIds_();
+    var members = loadMembers_();
+    if (members.some(function (m) { return m.full === v.full && m.last4 === v.last4 && m.id !== form.id; })) return fail_('alreadyRegistered');
+    var notes = cleanCell_(form.notes, 300);
+    if (form.id) {
+      var m = memberById_(form.id);
+      if (!m) return fail_('memberNotFound');
+      var sh = sheet_(TAB.members);
+      sh.getRange(m.row, MC.name, 1, 6).setValues([[v.name, v.phone, GENDER_LABEL[v.gender], v.youth ? 'Sí' : 'No', v.address, STATUS_LABEL[status]]]);
+      sh.getRange(m.row, MC.updated, 1, 2).setValues([[s.who + ' · ' + stamp_(), notes]]);
+      cache_().remove('ROSTER');
+      if (form.runFor) setNominations_({ id: m.id, name: v.name, group: groupOf_(v.gender, v.youth) }, form.runFor, s.who);
+      log_(s.who, 'Edited member', v.name + ' (' + m.id + ')');
+      return { ok: true, id: m.id };
+    }
+    var id = nextMemberId_(members);
+    appendRow_(TAB.members, MC_COUNT, [id, v.name, v.phone, GENDER_LABEL[v.gender], v.youth ? 'Sí' : 'No', v.address,
+      STATUS_LABEL[status], stamp_(), s.who + ' · ' + stamp_(), notes || 'Agregado por ' + s.who]);
+    if (form.runFor) setNominations_({ id: id, name: v.name, group: groupOf_(v.gender, v.youth) }, form.runFor, s.who);
+    log_(s.who, 'Added member', v.name + ' (' + id + ') as ' + STATUS_LABEL[status]);
+    return { ok: true, id: id };
+  });
+}
+
+function staffSetStatus(token, id, status) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'members')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var st = parseStatus_(status);
+    if (!st) return fail_('badStatus');
+    var m = memberById_(id);
+    if (!m) return fail_('memberNotFound');
+    if (st === 'approved' && (!groupOf_(m.gender, m.youth) || m.last4.length !== 4 || m.tokens.length < 2)) return fail_('incompleteRecord');
+    var sh = sheet_(TAB.members);
+    sh.getRange(m.row, MC.status).setValue(STATUS_LABEL[st]);
+    sh.getRange(m.row, MC.updated).setValue(s.who + ' · ' + stamp_());
+    cache_().remove('ROSTER');
+    log_(s.who, 'Set status ' + STATUS_LABEL[st], m.name + ' (' + m.id + ')');
+    return { ok: true };
+  });
+}
+
+function staffUnlock(token, id) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!s) return fail_('staffExpired');
+    var m = memberById_(id);
+    if (!m) return fail_('memberNotFound');
+    props_().deleteProperty('F_' + m.id);
+    log_(s.who, 'Unlocked member', m.name + ' (' + m.id + ')');
+    return { ok: true };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff: candidates                                                   */
+/* ------------------------------------------------------------------ */
+
+function staffCandidates(token, posKey) {
+  var s = staff_(token);
+  if (!s) return fail_('staffExpired');
+  var p = positionByKey_(posKey);
+  if (!p) return fail_('positionNotFound');
+  return { ok: true, position: publicPosition_(p), candidates: candidatesFor_(p, loadCandidates_(), loadMembers_()) };
+}
+
+function staffAddCandidate(token, posKey, name) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'candidates')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var p = positionByKey_(posKey);
+    if (!p) return fail_('positionNotFound');
+    var clean = cleanCell_(name, 80);
+    if (nameTokens_(clean).length < 1) return fail_('needFullName');
+    var existing = candidatesFor_(p, loadCandidates_(), loadMembers_());
+    var dup = existing.filter(function (c) { return foldText_(c.name) === foldText_(clean); })[0];
+    if (dup && dup.state === 'active') return fail_('alreadyCandidate');
+    if (dup) return setCandidateState_(s, dup.id, 'Activo');
+    appendRow_(TAB.candidates, CC_COUNT, [nextCandidateId_(), p.lista, p.es, clean, '', 'En la reunión', 'Activo', s.who + ' · ' + stamp_()]);
+    log_(s.who, 'Added candidate from the floor', clean + ' → ' + p.lista + ' · ' + p.es);
+    return { ok: true };
+  });
+}
+
+function staffSetCandidate(token, candidateId, active) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'candidates')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    return setCandidateState_(s, candidateId, active ? 'Activo' : 'Retirado');
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff: the live meeting                                             */
+/* ------------------------------------------------------------------ */
+
+function staffOpenMeeting(token) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'meeting')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (meeting && meeting.open) return { ok: true, code: meeting.code };
+    var code = String(1000 + Math.floor(Math.random() * 9000));
+    meeting = { id: newId_().slice(0, 12), code: code, open: true, openedAt: stamp_(), by: s.who };
+    P.setProperties({ MEETING: JSON.stringify(meeting), FINAL_PUBLIC: '0' });
+    writeLive_({ meetingId: meeting.id, open: true, round: null, show: null });
+    log_(s.who, 'Opened voting meeting', '');
+    return { ok: true, code: code };
+  });
+}
+
+function staffCloseMeeting(token) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'meeting')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    var live = readLive_();
+    if (live && live.round && live.round.status === 'open') return fail_('roundRunning');
+    meeting.open = false;
+    meeting.closedAt = stamp_();
+    P.setProperty('MEETING', JSON.stringify(meeting));
+    writeLive_({ meetingId: meeting.id, open: false, round: null, show: null });
+    writeAttendance_();
+    log_(s.who, 'Closed voting meeting', '');
+    return { ok: true };
+  });
+}
+
+// The control screen polls this. Reads properties, so only code holders call it.
+function staffLive(token) {
+  var s = staff_(token);
+  if (!s) return fail_('staffExpired');
+  var all = props_().getProperties();
+  var meeting = all.MEETING ? JSON.parse(all.MEETING) : null;
+  var live = readLive_();
+  var present = { men: 0, women: 0, youth: 0, total: 0 };
+  var votes = 0;
+  var prefix = live && live.round ? 'RV_' + live.round.id + '_' : null;
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('AT_') === 0) { var a = JSON.parse(all[k]); present[a.g]++; present.total++; }
+    else if (prefix && k.indexOf(prefix) === 0) votes++;
+  });
+  return {
+    ok: true, now: Date.now(), role: s.role, who: s.who, can: canList_(s.role),
+    meeting: meeting ? { open: meeting.open, code: meeting.open ? meeting.code : '', openedAt: meeting.openedAt } : null,
+    live: live, votesReceived: votes, present: present,
+    summary: buildSummary_(all)
+  };
+}
+
+function staffStartRound(token, posKey, tieOf) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    var live = readLive_();
+    if (live && live.round && live.round.status === 'open') {
+      if (Date.now() <= live.round.endsAt + APP.GRACE_MS + 1000) return fail_('roundRunning');
+      closeRoundNow_(s);   // the previous position's time is up but nobody counted it yet
+      live = readLive_();
+    }
+    var p = positionByKey_(posKey);
+    if (!p) return fail_('positionNotFound');
+    var seats = p.seats, carry = [], names;
+    if (tieOf) {
+      var parent = JSON.parse(P.getProperty('ROUND_' + tieOf) || 'null');
+      if (!parent || parent.posKey !== p.key) return fail_('positionNotFound');
+      var tb = tieInfo_(parent);
+      if (!tb.tied.length) return fail_('noTie');
+      names = tb.tied;
+      carry = tb.carry;
+      seats = parent.seats - parent.carry.length - tb.clear.length;
+    } else {
+      names = candidatesFor_(p, loadCandidates_(), loadMembers_())
+        .filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+    }
+    if (!names.length) return fail_('noCandidates');
+    seats = Math.max(1, Math.min(seats, names.length));
+    var secs = readConfig_().seconds_per_position;
+    var n = (Number(P.getProperty('ROUND_SEQ')) || 0) + 1;
+    var now = Date.now();
+    var round = {
+      id: 'R' + n, posKey: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: seats,
+      candidates: names, carry: carry, tieOf: tieOf || null, startedAt: now, endsAt: now + secs * 1000,
+      seconds: secs, status: 'open', by: s.who
+    };
+    P.setProperty('ROUND_SEQ', String(n));
+    writeLive_({ meetingId: meeting.id, open: true, round: round, show: null });
+    log_(s.who, 'Started ' + round.id, p.lista + ' · ' + p.es + (tieOf ? ' (desempate)' : '') + ': ' + names.join(', '));
+    return { ok: true, round: round };
+  });
+}
+
+function staffAddTime(token, seconds) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var live = readLive_();
+    if (!live || !live.round || live.round.status !== 'open') return fail_('roundClosed');
+    var add = Math.max(5, Math.min(60, Number(seconds) || 15)) * 1000;
+    live.round.endsAt = Math.max(live.round.endsAt, Date.now()) + add;
+    writeLive_(live);
+    return { ok: true, round: live.round };
+  });
+}
+
+function staffStopNow(token) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var live = readLive_();
+    if (!live || !live.round || live.round.status !== 'open') return fail_('roundClosed');
+    live.round.endsAt = Math.min(live.round.endsAt, Date.now());
+    writeLive_(live);
+    return { ok: true, round: live.round };
+  });
+}
+
+// Counts the votes once the timer (plus the short phone delay) has passed.
+function staffCloseRound(token) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var live = readLive_();
+    if (!live || !live.round) return fail_('roundClosed');
+    if (live.round.status === 'closed') return { ok: true, result: JSON.parse(props_().getProperty('ROUND_' + live.round.id) || 'null') };
+    if (Date.now() <= live.round.endsAt + APP.GRACE_MS + 1000) return fail_('roundRunning');
+    return { ok: true, result: closeRoundNow_(s) };
+  });
+}
+
+function staffShowResult(token, show) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var live = readLive_();
+    if (!live || !live.round || live.round.status !== 'closed') return fail_('roundRunning');
+    live.show = show ? winnerCard_(JSON.parse(props_().getProperty('ROUND_' + live.round.id))) : null;
+    writeLive_(live);
+    return { ok: true };
+  });
+}
+
+function staffPublishFinal(token, publish) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'final')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    props_().setProperty('FINAL_PUBLIC', publish ? '1' : '0');
+    log_(s.who, publish ? 'Published final results' : 'Hid final results', '');
+    return { ok: true };
+  });
+}
+
+function staffReset(token, confirmText) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'final')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var word = String(confirmText || '').trim().toUpperCase();
+    if (word !== 'RESET' && word !== 'BORRAR') return fail_('confirmWord');
+    var P = props_();
+    var all = P.getProperties();
+    var keep = {};
+    Object.keys(all).forEach(function (k) {
+      if (/^(RV_|ROUND_|AT_|F_)/.test(k)) return;
+      if (/^(MEETING|ROUNDS|ROUND_SEQ|FINAL_PUBLIC|LIVE)$/.test(k)) return;
+      keep[k] = all[k];
+    });
+    P.setProperties(keep, true);
+    cache_().remove('LIVE');
+    [TAB.results, TAB.ballots, TAB.attendance].forEach(function (name) {
+      var sh = ss_().getSheetByName(name);
+      if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, sh.getLastColumn())).clearContent();
+    });
+    log_(s.who, 'RESET the voting', 'Rounds, votes, attendance and lockouts erased; members and candidates kept');
+    return { ok: true };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* One-time setup (run from the editor)                                */
+/* ------------------------------------------------------------------ */
+
+function setup() {
+  var ss = ss_();
+  ensureSheet_(ss, TAB.config, ['Setting', 'Value', 'What it does / Qué hace'], [
+    ['church_name', 'ICP Clermont', 'Church name shown at the top of the page'],
+    ['title_es', 'Elección de oficiales', 'Election title in Spanish'],
+    ['title_en', 'Officer Election', 'Election title in English'],
+    ['default_language', 'es', 'es or en: the language the pages open in'],
+    ['registration_open', 'Sí', 'Sí = members can register and update; No = registration closed'],
+    ['seconds_per_position', 15, 'Seconds members have to vote on each position']
+  ]);
+  ensureSheet_(ss, TAB.members, [
+    'ID', 'Nombre completo / Full name', 'Teléfono / Phone', 'Hombre o Mujer', 'Jóvenes (Sí/No)',
+    'Dirección / Address', 'Estado: Pendiente / Aprobado / Inactivo', 'Registrado / Registered',
+    'Último cambio / Last change', 'Notas / Notes'
+  ], [
+    ['', 'EJEMPLO Ana Torres', '(352) 555-1234', 'Mujer', 'No', '123 Calle Ejemplo, Clermont FL', 'Aprobado', '', '', 'Borre las filas EJEMPLO antes de la votación real'],
+    ['', 'EJEMPLO José Rivera Ortiz', '(352) 555-0042', 'Hombre', 'No', '', 'Aprobado', '', '', 'Dos apellidos: "José Rivera" también funciona'],
+    ['', 'EJEMPLO Daniel Colón', '(352) 555-7777', 'Hombre', 'Sí', '', 'Aprobado', '', '', 'Ejemplo de joven'],
+    ['', 'EJEMPLO Luis Méndez', '(352) 555-5678', 'Hombre', 'No', '', 'Pendiente', '', '', 'Ejemplo de registro por aprobar']
+  ]);
+  var lists = [
+    ['Caballeros', 'Hombres', [['Presidente', 'President'], ['Vicepresidente', 'Vice President'], ['Tesorero', 'Treasurer'], ['Secretario', 'Secretary']]],
+    ['Damas', 'Mujeres', [['Presidenta', 'President'], ['Vicepresidenta', 'Vice President'], ['Tesorera', 'Treasurer'], ['Secretaria', 'Secretary']]],
+    ['Jóvenes', 'Jóvenes', [['Presidente', 'President'], ['Vicepresidente', 'Vice President'], ['Tesorero', 'Treasurer'], ['Secretario', 'Secretary']]]
+  ];
+  var posRows = [];
+  lists.forEach(function (l) { l[2].forEach(function (p) { posRows.push([l[0], p[0], p[1] + ' (' + l[0] + ')', l[1], 1]); }); });
+  posRows.push(['General', 'Obreros', 'Church Workers', 'Todos', 4]);
+  posRows.push(['General', 'Líder de los kids', 'Kids Leader', 'Todos', 1]);
+  ensureSheet_(ss, TAB.positions, ['Lista', 'Puesto (español)', 'Position (English)', 'Quién vota: Todos / Hombres / Mujeres / Jóvenes', 'Vote por hasta / Vote for up to'], posRows);
+  ensureSheet_(ss, TAB.candidates, ['ID', 'Lista', 'Puesto', 'Candidato(a)', 'ID de miembro', 'Origen', 'Estado: Activo / Retirado', 'Último cambio'], []);
+  ensureSheet_(ss, TAB.results, ['Ronda', 'Lista', 'Puesto', 'Candidato(a)', 'Votos', '% de votantes', 'Nota', 'Votantes', 'Hora'], []);
+  ensureSheet_(ss, TAB.ballots, ['Ronda', 'Lista', 'Puesto', 'Escogió (sin nombres, en orden aleatorio)'], []);
+  ensureSheet_(ss, TAB.attendance, ['ID', 'Nombre', 'Grupo', 'Entró'], []);
+  ensureSheet_(ss, TAB.log, ['Time', 'Who', 'Action', 'Detail'], []);
+  ensureIds_();
+
+  salt_();
+  var notes = ['Setup complete. Tabs are ready.'];
+  var codes = staffCodes_();
+  if (codes.problem === 'pinsNotSet') notes.push('Still to do: add DIRECTOR_PIN (and PASTOR_PIN, SECRETARY_PIN, TREASURER_PIN) in Project Settings > Script properties.');
+  else if (codes.problem === 'pinsSame') notes.push('Each code must be different.');
+  else notes.push('Codes found for: ' + codes.list.map(function (c) { return c.who; }).join(', ') + '.');
+  if (codes.short.length) notes.push('Ignored (shorter than ' + APP.PIN_MIN_LENGTH + ' digits): ' + codes.short.join(', ') + '.');
+  var msg = notes.join(' ');
+  console.log(msg);
+  return msg;
+}
+
+/* ------------------------------------------------------------------ */
+/* Internals: plumbing                                                 */
+/* ------------------------------------------------------------------ */
+
+function props_() { return PropertiesService.getScriptProperties(); }
+function cache_() { return CacheService.getScriptCache(); }
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function sheet_(name) { return ss_().getSheetByName(name); }
+function fail_(code) { return { ok: false, code: code }; }
+function newId_() { return Utilities.getUuid().replace(/-/g, ''); }
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return fail_('busy');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function stamp_() {
+  var ss = ss_();
+  var tz = ss.getSpreadsheetTimeZone ? ss.getSpreadsheetTimeZone() : 'America/New_York';
+  return Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd h:mm a');
+}
+
+function secret_(name) {
+  var C = cache_();
+  var hit = C.get('SEC_' + name);
+  if (hit) return hit;
+  var P = props_();
+  var s = P.getProperty(name);
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); P.setProperty(name, s); }
+  C.put('SEC_' + name, s, 21600);
+  return s;
+}
+function salt_() { return secret_('SALT'); }
+
+function hex_(bytes) {
+  return bytes.map(function (b) { var v = (b < 0 ? b + 256 : b).toString(16); return v.length === 1 ? '0' + v : v; }).join('');
+}
+
+function hash_(text) {
+  return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt_() + '|' + text, Utilities.Charset.UTF_8)).slice(0, 32);
+}
+
+function signToken_(payload) {
+  var sig = hex_(Utilities.computeHmacSha256Signature(payload, secret_('TOKEN_SECRET'))).slice(0, 40);
+  return payload + '.' + sig;
+}
+
+function verifyToken_(token) {
+  var parts = String(token || '').split('.');
+  if (parts.length !== 5) return null;
+  var payload = parts.slice(0, 4).join('.');
+  if (signToken_(payload) !== token) return null;
+  if (Number(parts[3]) < Date.now()) return null;
+  return { meetingId: parts[0], memberId: parts[1], group: parts[2] };
+}
+
+function staffCodes_() {
+  var P = props_();
+  var list = [], short = [], seen = {}, problem = null;
+  STAFF.forEach(function (s) {
+    var pin = String(P.getProperty(s.prop) || '').trim();
+    if (!pin) return;
+    if (pin.length < APP.PIN_MIN_LENGTH) { short.push(s.prop); return; }
+    if (seen[pin]) problem = 'pinsSame';
+    seen[pin] = true;
+    list.push({ pin: pin, role: s.role, who: s.who });
+  });
+  if (!list.some(function (s) { return s.role === 'director'; })) problem = problem || 'pinsNotSet';
+  return { list: list, short: short, problem: problem };
+}
+
+function staff_(token) {
+  if (!token) return null;
+  var raw = cache_().get('T_' + token);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+function can_(s, what) { return !!s && CAN[what].indexOf(s.role) >= 0; }
+function canList_(role) { return Object.keys(CAN).filter(function (k) { return CAN[k].indexOf(role) >= 0; }); }
+
+function readLive_() {
+  var C = cache_();
+  var hit = C.get('LIVE');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* fall through */ } }
+  var raw = props_().getProperty('LIVE');
+  if (raw) { try { C.put('LIVE', raw, 21600); } catch (e) { /* ignore */ } }
+  return raw ? JSON.parse(raw) : null;
+}
+
+function writeLive_(live) {
+  live.updatedAt = Date.now();
+  var raw = JSON.stringify(live);
+  props_().setProperty('LIVE', raw);
+  cache_().put('LIVE', raw, 21600);
+}
+
+/* ------------------------------------------------------------------ */
+/* Internals: text and validation                                      */
+/* ------------------------------------------------------------------ */
+
+function foldText_(s) {
+  return String(s == null ? '' : s)
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/['’‘`´.]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+function nameTokens_(s) { return foldText_(s).split(' ').filter(function (t) { return t && !NAME_STOPWORDS[t]; }); }
+function isSubset_(typed, tokens) { return typed.every(function (t) { return tokens.indexOf(t) >= 0; }); }
+
+// Text typed by the public must never be read by Sheets as a formula.
+function cleanCell_(v, max) {
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (max && s.length > max) s = s.slice(0, max);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+
+function phoneParts_(raw) {
+  raw = String(raw == null ? '' : raw).trim();
+  var d = raw.replace(/\D/g, '');
+  if (d && d.length < 4 && /^\d+$/.test(raw)) d = ('0000' + d).slice(-4);
+  if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
+  return { digits: d, last4: d.length >= 4 ? d.slice(-4) : d };
+}
+function formatPhone_(d) { return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d; }
+
+function parseGender_(v) {
+  var f = foldText_(v);
+  if (/^(hombre|hombres|h|masculino|male|man|men|caballero|varon)$/.test(f)) return 'men';
+  if (/^(mujer|mujeres|f|femenino|female|woman|women|dama)$/.test(f)) return 'women';
+  return '';
+}
+function parseYes_(v) { return /^(si|s|yes|y|true|1|x)$/.test(foldText_(v)); }
+function parseStatus_(v) {
+  var f = foldText_(v);
+  if (/^(aprobado|aprobada|approved|activo|activa|active)$/.test(f)) return 'approved';
+  if (/^(pendiente|pending)$/.test(f)) return 'pending';
+  if (/^(inactivo|inactiva|inactive|rechazado|rechazada|rejected)$/.test(f)) return 'inactive';
+  return '';
+}
+function parseWho_(v) {
+  var f = foldText_(v);
+  if (!f || /^(todos|todas|all|everyone|general)$/.test(f)) return 'all';
+  if (/^(hombres|hombre|caballeros|caballero|men)$/.test(f)) return 'men';
+  if (/^(mujeres|mujer|damas|dama|women)$/.test(f)) return 'women';
+  if (/^(jovenes|joven|youth)$/.test(f)) return 'youth';
+  return null;
+}
+// Jóvenes vote only in the youth list (plus Todos); Caballeros/Damas by Hombre/Mujer.
+function groupOf_(gender, youth) { return youth ? 'youth' : (gender || ''); }
+
+function validateMember_(form, isPublic) {
+  var name = cleanCell_(form.name, 80);
+  var tokens = nameTokens_(name);
+  if (tokens.length < 2) return { code: 'needFullName' };
+  var ph = phoneParts_(form.phone);
+  if (isPublic ? ph.digits.length !== 10 : !(ph.digits.length === 4 || ph.digits.length >= 10)) return { code: 'badPhone' };
+  var gender = parseGender_(form.gender);
+  if (!gender) return { code: 'needGender' };
+  return {
+    name: name, full: tokens.join(' '), gender: gender, youth: form.youth === true || parseYes_(form.youth),
+    phone: formatPhone_(ph.digits), last4: ph.last4, address: cleanCell_(form.address, 200)
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Internals: members                                                  */
+/* ------------------------------------------------------------------ */
+
+function loadMembers_() {
+  var C = cache_();
+  var hit = C.get('ROSTER');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var sh = sheet_(TAB.members);
+  var out = [];
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, MC_COUNT).getDisplayValues().forEach(function (r, i) {
+      var name = String(r[MC.name - 1]).trim();
+      if (!name) return;
+      var tokens = nameTokens_(name);
+      var ph = phoneParts_(r[MC.phone - 1]);
+      out.push({
+        row: i + 2, id: String(r[MC.id - 1]).trim(), name: name, tokens: tokens, allTokens: foldText_(name).split(' '),
+        full: tokens.join(' '), phone: String(r[MC.phone - 1]).trim(), phoneDigits: ph.digits, last4: ph.last4,
+        gender: parseGender_(r[MC.gender - 1]), youth: parseYes_(r[MC.youth - 1]),
+        address: String(r[MC.address - 1]).trim(), status: parseStatus_(r[MC.status - 1]) || 'pending',
+        registered: String(r[MC.registered - 1]).trim(), updated: String(r[MC.updated - 1]).trim(),
+        notes: String(r[MC.notes - 1]).trim()
+      });
+    });
+  }
+  try { C.put('ROSTER', JSON.stringify(out), APP.ROSTER_CACHE_SECONDS); } catch (e) { /* too big to cache */ }
+  return out;
+}
+
+function idsReady_() { if (loadMembers_().some(function (m) { return !m.id; })) withLock_(ensureIds_); }
+
+// Every member gets a permanent ID (M0001...), so fixing a name or phone never breaks anything.
+function ensureIds_() {
+  var members = loadMembers_();
+  var missing = members.filter(function (m) { return !m.id; });
+  if (!missing.length) return 0;
+  var sh = sheet_(TAB.members);
+  var next = maxSeq_(members.map(function (m) { return m.id; }), 'M', 'LAST_MEMBER_ID');
+  missing.forEach(function (m) { next++; sh.getRange(m.row, MC.id).setValue(seqId_('M', next, 'LAST_MEMBER_ID')); });
+  cache_().remove('ROSTER');
+  return missing.length;
+}
+
+function maxSeq_(ids, letter, prop) {
+  var max = Number(props_().getProperty(prop)) || 0;
+  var re = new RegExp('^' + letter + '(\\d+)$', 'i');
+  ids.forEach(function (id) { var n = re.exec(id || ''); if (n) max = Math.max(max, Number(n[1])); });
+  return max;
+}
+function seqId_(letter, n, prop) { props_().setProperty(prop, String(n)); return letter + ('0000' + n).slice(-4); }
+function nextMemberId_(members) { return seqId_('M', maxSeq_(members.map(function (m) { return m.id; }), 'M', 'LAST_MEMBER_ID') + 1, 'LAST_MEMBER_ID'); }
+function nextCandidateId_() { return seqId_('C', maxSeq_(loadCandidates_().map(function (c) { return c.id; }), 'C', 'LAST_CANDIDATE_ID') + 1, 'LAST_CANDIDATE_ID'); }
+
+function appendRow_(tab, width, row) {
+  var sh = sheet_(tab);
+  sh.getRange(sh.getLastRow() + 1, 1, 1, width).setValues([row]);
+  cache_().remove(tab === TAB.members ? 'ROSTER' : 'CANDS');
+}
+
+function memberById_(id) {
+  if (!id) return null;
+  var list = loadMembers_().filter(function (m) { return m.id === id; });
+  return list.length ? list[0] : null;
+}
+
+// Name + last 4 digits -> one member, with lockout after repeated wrong digits.
+function findMember_(name, last4) {
+  var typed = nameTokens_(name);
+  if (typed.length < 2) return { code: 'needFullName' };
+  var digits = String(last4 == null ? '' : last4).replace(/\D/g, '');
+  if (digits.length !== 4) return { code: 'badDigits' };
+  ensureIds_();
+  var members = loadMembers_();
+  var nameHits = members.filter(function (m) { return isSubset_(typed, m.tokens); });
+  if (!nameHits.length) return { code: 'notFound' };
+  var full = typed.join(' ');
+  var hits = nameHits.filter(function (m) { return m.last4 === digits; });
+  var P = props_();
+  if (!hits.length) {
+    var exact = nameHits.filter(function (m) { return m.full === full; });
+    (exact.length ? exact : nameHits).forEach(function (m) {
+      P.setProperty('F_' + m.id, String((Number(P.getProperty('F_' + m.id)) || 0) + 1));
+    });
+    return { code: 'notFound' };
+  }
+  if (hits.length > 1) {
+    var ex = hits.filter(function (m) { return m.full === full; });
+    if (ex.length !== 1) return { code: 'ambiguous' };
+    hits = ex;
+  }
+  var m = hits[0];
+  if ((Number(P.getProperty('F_' + m.id)) || 0) >= APP.MAX_NAME_FAILS) return { code: 'locked' };
+  if (P.getProperty('F_' + m.id)) P.deleteProperty('F_' + m.id);
+  return { member: m };
+}
+
+function record_(m, all, cands) {
+  return {
+    id: m.id, name: m.name, phone: m.phone, gender: m.gender, youth: m.youth, address: m.address,
+    status: m.status, registered: m.registered, updated: m.updated, notes: m.notes,
+    present: !!all['AT_' + m.id],
+    locked: (Number(all['F_' + m.id]) || 0) >= APP.MAX_NAME_FAILS,
+    runFor: cands.filter(function (c) { return c.member === m.id && c.status === 'active'; }).map(function (c) { return c.posKey; })
+  };
+}
+
+function rosterIssues_(members) {
+  var issues = [], seen = {};
+  members.forEach(function (m) {
+    if (m.status === 'inactive') return;
+    if (!m.last4) issues.push({ code: 'noDigits', name: m.name, row: m.row });
+    else if (m.last4.length !== 4) issues.push({ code: 'badDigits', name: m.name, row: m.row });
+    if (m.tokens.length < 2) issues.push({ code: 'oneWordName', name: m.name, row: m.row });
+    if (!m.gender) issues.push({ code: 'noGender', name: m.name, row: m.row });
+    if (/^(example|ejemplo)\b/i.test(m.name)) issues.push({ code: 'exampleRow', name: m.name, row: m.row });
+    var k = m.full + '|' + m.last4;
+    if (seen[k]) issues.push({ code: 'duplicate', name: m.name, row: m.row });
+    seen[k] = true;
+  });
+  return issues;
+}
+
+/* ------------------------------------------------------------------ */
+/* Internals: positions and candidates                                 */
+/* ------------------------------------------------------------------ */
+
+function readConfig_() {
+  var cfg = { church_name: 'ICP Clermont', title_es: 'Elección de oficiales', title_en: 'Officer Election',
+    default_language: 'es', registration_open: 'si', seconds_per_position: '15' };
+  var sh = sheet_(TAB.config);
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
+      var k = String(r[0]).trim();
+      if (k && Object.prototype.hasOwnProperty.call(cfg, k) && String(r[1]).trim()) cfg[k] = String(r[1]).trim();
+    });
+  }
+  cfg.default_language = cfg.default_language.toLowerCase().indexOf('en') === 0 ? 'en' : 'es';
+  cfg.registration_open = /^(si|yes|y|s|true|1|abierto|open)$/.test(foldText_(cfg.registration_open));
+  cfg.seconds_per_position = Math.max(5, Math.min(120, parseInt(cfg.seconds_per_position, 10) || 15));
+  return cfg;
+}
+
+function posKey_(lista, puesto) { return foldText_(lista) + '|' + foldText_(puesto); }
+
+function readPositions_() {
+  var sh = sheet_(TAB.positions);
+  var positions = [], seen = {}, issues = [];
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues().forEach(function (r, i) {
+      var row = i + 2;
+      var lista = String(r[0]).trim() || 'General', es = String(r[1]).trim(), en = String(r[2]).trim();
+      if (!es && !en) return;
+      var who = parseWho_(r[3]);
+      if (who === null) { issues.push({ code: 'badWho', row: row, text: String(r[3]).trim() }); who = 'all'; }
+      var seatsRaw = String(r[4]).trim(), seats = parseInt(seatsRaw, 10);
+      if (seatsRaw && !(seats >= 1)) issues.push({ code: 'badSeats', row: row, text: es || en });
+      var key = posKey_(lista, es || en);
+      if (seen[key]) { issues.push({ code: 'dupPosition', row: row, text: lista + ' · ' + (es || en) }); return; }
+      seen[key] = true;
+      positions.push({ key: key, lista: lista, es: es || en, en: en || es, who: who, seats: seats >= 1 ? seats : 1, row: row });
+    });
+  }
+  if (!positions.length) issues.push({ code: 'noPositions' });
+  return { positions: positions, issues: issues };
+}
+
+function positionByKey_(key) { return readPositions_().positions.filter(function (p) { return p.key === key; })[0] || null; }
+function publicPosition_(p) { return { key: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats }; }
+
+function loadCandidates_() {
+  var C = cache_();
+  var hit = C.get('CANDS');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var sh = sheet_(TAB.candidates);
+  var out = [];
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, CC_COUNT).getDisplayValues().forEach(function (r, i) {
+      var name = String(r[CC.name - 1]).trim();
+      if (!name) return;
+      out.push({
+        row: i + 2, id: String(r[CC.id - 1]).trim(), posKey: posKey_(r[CC.lista - 1], r[CC.puesto - 1]), name: name,
+        member: String(r[CC.member - 1]).trim(), source: String(r[CC.source - 1]).trim(),
+        status: /^retir|^withdr|^no$/i.test(foldText_(r[CC.status - 1])) ? 'withdrawn' : 'active'
+      });
+    });
+  }
+  try { C.put('CANDS', JSON.stringify(out), APP.ROSTER_CACHE_SECONDS); } catch (e) { /* ignore */ }
+  return out;
+}
+
+// state: active | withdrawn | waiting (member not approved yet)
+function candidatesFor_(p, cands, members) {
+  var byId = {};
+  members.forEach(function (m) { byId[m.id] = m; });
+  return cands.filter(function (c) { return c.posKey === p.key; }).map(function (c) {
+    var m = c.member ? byId[c.member] : null;
+    var state = c.status === 'withdrawn' ? 'withdrawn' : (c.member && (!m || m.status !== 'approved') ? 'waiting' : 'active');
+    return { id: c.id, name: m ? m.name : c.name, member: c.member, source: c.source, state: state };
+  });
+}
+
+function activeNominations_(memberId) {
+  return loadCandidates_().filter(function (c) { return c.member === memberId && c.status === 'active'; }).map(function (c) { return c.posKey; });
+}
+
+// Make the member's "I want to run for" list match runFor (position keys they may run for).
+function setNominations_(member, runFor, who) {
+  if (!Array.isArray(runFor)) return;
+  var positions = readPositions_().positions;
+  var allowed = {};
+  positions.forEach(function (p) { if (p.who === 'all' || p.who === member.group) allowed[p.key] = p; });
+  var want = {};
+  runFor.forEach(function (k) { if (allowed[k]) want[k] = true; });
+  var sh = sheet_(TAB.candidates);
+  var mine = loadCandidates_().filter(function (c) { return c.member === member.id; });
+  mine.forEach(function (c) {
+    var should = want[c.posKey] ? 'Activo' : 'Retirado';
+    if ((c.status === 'active') !== !!want[c.posKey]) {
+      sh.getRange(c.row, CC.status, 1, 2).setValues([[should, who + ' · ' + stamp_()]]);
+    }
+    delete want[c.posKey];
+  });
+  Object.keys(want).forEach(function (k) {
+    var p = allowed[k];
+    sh.getRange(sh.getLastRow() + 1, 1, 1, CC_COUNT).setValues([[nextCandidateId_(), p.lista, p.es, member.name, member.id, 'Registro', 'Activo', who + ' · ' + stamp_()]]);
+    cache_().remove('CANDS');
+  });
+  cache_().remove('CANDS');
+}
+
+function setCandidateState_(s, candidateId, state) {
+  var c = loadCandidates_().filter(function (x) { return x.id === candidateId; })[0];
+  if (!c) return fail_('candidateNotFound');
+  sheet_(TAB.candidates).getRange(c.row, CC.status, 1, 2).setValues([[state, s.who + ' · ' + stamp_()]]);
+  cache_().remove('CANDS');
+  log_(s.who, state === 'Activo' ? 'Restored candidate' : 'Withdrew candidate', c.name + ' (' + c.id + ')');
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Internals: rounds and results                                       */
+/* ------------------------------------------------------------------ */
+
+function closeRoundNow_(s) {
+  var P = props_();
+  var all = P.getProperties();
+  var live = readLive_();
+  var r = live.round;
+  var prefix = 'RV_' + r.id + '_';
+  var votes = r.candidates.map(function () { return 0; });
+  var choices = [];
+  var keep = {};
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf(prefix) !== 0) { keep[k] = all[k]; return; }
+    var picks = JSON.parse(all[k]);
+    picks.forEach(function (ci) { votes[ci]++; });
+    choices.push(picks.map(function (ci) { return r.candidates[ci]; }).join(', '));
+  });
+  var voters = choices.length;
+  var rows = r.candidates.map(function (name, ci) { return { name: name, votes: votes[ci], order: ci }; });
+  rows.sort(function (a, b) { return b.votes - a.votes || a.order - b.order; });
+  var open = r.seats;
+  var cutoff = rows[open - 1] ? rows[open - 1].votes : 0;
+  var next = rows[open] ? rows[open].votes : -1;
+  rows.forEach(function (x) {
+    x.pct = voters ? Math.round((x.votes / voters) * 1000) / 10 : 0;
+    x.majority = voters > 0 && x.votes * 2 > voters;
+    x.mark = x.votes > 0 && x.votes > next ? 'top' : (x.votes > 0 && x.votes === cutoff && cutoff === next ? 'tie' : '');
+    delete x.order;
+  });
+  var result = {
+    id: r.id, posKey: r.posKey, lista: r.lista, es: r.es, en: r.en, who: r.who, seats: r.seats + r.carry.length,
+    openSeats: r.seats, carry: r.carry, tieOf: r.tieOf, voters: voters, rows: rows,
+    startedAt: r.startedAt, closedAt: Date.now(), by: s ? s.who : ''
+  };
+  for (var i = choices.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = choices[i]; choices[i] = choices[j]; choices[j] = t; }
+  var rounds = JSON.parse(all.ROUNDS || '[]');
+  rounds.push(r.id);
+  keep['ROUND_' + r.id] = JSON.stringify(result);
+  keep.ROUNDS = JSON.stringify(rounds);
+  r.status = 'closed';
+  live.round = r;
+  live.show = winnerCard_(result);   // phones and the church screen show the winner right away
+  live.updatedAt = Date.now();
+  keep.LIVE = JSON.stringify(live);
+  P.setProperties(keep, true);     // one write: saves the result and erases this round's scrambled vote keys
+  cache_().put('LIVE', keep.LIVE, 21600);
+
+  var when = stamp_();
+  var resRows = rows.map(function (x) {
+    var note = x.mark === 'top' ? 'Electo(a)' : (x.mark === 'tie' ? 'EMPATE' : '');
+    return [r.id + (r.tieOf ? ' (desempate)' : ''), r.lista, r.es, x.name, x.votes, x.pct + '%', note, voters, when];
+  });
+  if (resRows.length) appendRows_(TAB.results, resRows);
+  if (choices.length) appendRows_(TAB.ballots, choices.map(function (c) { return [r.id, r.lista, r.es, c]; }));
+  log_(s ? s.who : '', 'Counted ' + r.id, r.lista + ' · ' + r.es + ': ' + voters + ' voters');
+  return result;
+}
+
+function appendRows_(tab, rows) {
+  var sh = sheet_(tab);
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+// For a counted round: who is clearly elected, who is tied for the last seats.
+function tieInfo_(result) {
+  var clear = result.rows.filter(function (x) { return x.mark === 'top'; }).map(function (x) { return x.name; });
+  var tied = result.rows.filter(function (x) { return x.mark === 'tie'; }).map(function (x) { return x.name; });
+  return { clear: clear, tied: tied, carry: result.carry.concat(clear) };
+}
+
+// What phones and the church screen receive after a position closes: the winner's name only.
+// Vote counts never leave the leaders' table.
+function winnerCard_(result) {
+  if (!result) return null;
+  var t = tieInfo_(result);
+  return {
+    id: result.id, posKey: result.posKey, lista: result.lista, es: result.es, en: result.en, who: result.who,
+    seats: result.seats, elected: t.carry, tied: t.tied,
+    state: t.tied.length ? 'tie' : (result.voters ? 'done' : 'empty')
+  };
+}
+
+function buildSummary_(all) {
+  var rounds = JSON.parse(all.ROUNDS || '[]').map(function (id) { return JSON.parse(all['ROUND_' + id] || 'null'); }).filter(Boolean);
+  var byPos = {};
+  rounds.forEach(function (r) { (byPos[r.posKey] = byPos[r.posKey] || []).push(r); });
+  return readPositions_().positions.map(function (p) {
+    var list = byPos[p.key] || [];
+    var last = list[list.length - 1];
+    var out = { key: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats, rounds: list.length, state: 'pending', elected: [], tied: [] };
+    if (last) {
+      var t = tieInfo_(last);
+      out.elected = t.carry;
+      out.tied = t.tied;
+      out.state = t.tied.length ? 'tie' : (last.voters ? 'done' : 'empty');
+      out.last = last;
+    }
+    return out;
+  });
+}
+
+function writeAttendance_() {
+  var all = props_().getProperties();
+  var byId = {};
+  loadMembers_().forEach(function (m) { byId[m.id] = m; });
+  var rows = Object.keys(all).filter(function (k) { return k.indexOf('AT_') === 0; }).map(function (k) {
+    var a = JSON.parse(all[k]);
+    var m = byId[k.slice(3)];
+    return [k.slice(3), m ? m.name : '', GROUP_LABEL[a.g] || a.g, a.t];
+  });
+  var sh = sheet_(TAB.attendance);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, 4).setValues(rows);
+}
+
+function ensureSheet_(ss, name, header, exampleRows) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    if (name === TAB.members) { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('C:C').setNumberFormat('@'); }
+    if (exampleRows.length) sh.getRange(2, 1, exampleRows.length, exampleRows[0].length).setValues(exampleRows);
+  }
+  return sh;
+}
+
+function log_(who, action, detail) {
+  try {
+    var sh = sheet_(TAB.log);
+    if (sh) sh.appendRow([new Date(), who, action, detail]);
+  } catch (e) { /* logging must never block voting */ }
+}
+
+
+/* ============================================================
+ * Leader codes, created for you.
+ * Run crearCodigos once from the editor (Run button). It saves four
+ * random 6-digit codes (Director, Pastor, Secretario, Tesorero) in
+ * Project Settings > Script properties. It never prints the codes.
+ * If any leader code already exists, it changes nothing.
+ * ============================================================ */
+function crearCodigos() {
+  var P = props_();
+  var existing = STAFF.filter(function (s) { return String(P.getProperty(s.prop) || '').trim(); })
+    .map(function (s) { return s.prop; });
+  if (existing.length) {
+    console.log('Nada cambió. Ya existen: ' + existing.join(', ') +
+      '. Para cambiar uno, edítelo en Configuración del proyecto > Propiedades del script.');
+    return;
+  }
+  var used = {}, out = {};
+  STAFF.forEach(function (s) {
+    var pin;
+    do { pin = randomDigits_(APP.PIN_MIN_LENGTH); } while (used[pin] || weakPin_(pin));
+    used[pin] = true;
+    out[s.prop] = pin;
+  });
+  P.setProperties(out);
+  var check = staffCodes_();
+  if (check.list.length !== STAFF.length || check.problem) {
+    throw new Error('Los códigos no se guardaron bien. Intente otra vez.');
+  }
+  console.log('Listo: 4 códigos de líderes guardados (Director, Pastor, Secretario, Tesorero). ' +
+    'No se muestran aquí. Véalos en Configuración del proyecto > Propiedades del script.');
+}
+
+function randomDigits_(n) {
+  var s = '';
+  while (s.length < n) {
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid(), Utilities.Charset.UTF_8)
+      .forEach(function (b) {
+        var v = b < 0 ? b + 256 : b;
+        if (v < 250 && s.length < n) s += String(v % 10);
+      });
+  }
+  return s;
+}
+
+function weakPin_(pin) {
+  if (/^(\d)\1+$/.test(pin)) return true;
+  var up = true, down = true;
+  for (var i = 1; i < pin.length; i++) {
+    var d = pin.charCodeAt(i) - pin.charCodeAt(i - 1);
+    if (d !== 1) up = false;
+    if (d !== -1) down = false;
+  }
+  return up || down;
+}

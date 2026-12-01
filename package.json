@@ -1,0 +1,11 @@
+{
+  "name": "icp-clermont",
+  "private": true,
+  "description": "ICP Clermont member registration and live officer voting (Google Apps Script + GitHub Pages)",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/server.test.js",
+    "e2e": "python3 test/e2e_live.py",
+    "e2e:site": "MODE=site PORT=8767 python3 test/e2e_live.py"
+  }
+}
