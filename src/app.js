@@ -42,6 +42,12 @@
       waitTitle: 'Esperando el próximo puesto…', waitBody: 'Deje esta pantalla abierta. Cuando empiece una votación aparecerá aquí sola.',
       signOutVoter: 'Salir', signOutQ: '¿Salir?', signOutBody: 'Tendrá que entrar de nuevo para seguir votando.',
       notYours: function (who) { return 'Esta votación es solo para ' + who + '. Espere el próximo puesto.'; },
+      notYoursProp: function (who) { return 'Las propuestas para este puesto son solo para ' + who + '.'; },
+      propTitle: 'Proponga un nombre', propHelp: 'Escriba el nombre completo de la persona que usted propone para este puesto.',
+      propPh: 'Ej.: Hno. Juan Pérez', propBtn: 'Proponer', propChange: 'Cambiar mi propuesta',
+      propSent: '✓ ¡Gracias! Su propuesta fue recibida.', propFix: 'Puede cambiarla hasta que se acabe el tiempo.',
+      propClosedTitle: 'Nombres propuestos', propClosedBody: 'El pastor le preguntará a cada persona si acepta.', propNone: 'Nadie propuso nombres.',
+      propOpen: 'Propuestas abiertas', propOnScreen: 'Escriba un nombre en su teléfono',
       sendVote: 'Enviar mi voto', voteSent: '✓ ¡Gracias por votar! Su voto fue recibido.',
       voteFix: '¿Se equivocó? Toque otro nombre y luego "Cambiar mi voto" antes de que se acabe el tiempo.',
       voteNotChanged: 'Todavía cuenta su voto anterior. Toque "Cambiar mi voto" para guardar el cambio.',
@@ -60,6 +66,7 @@
       winNext: 'Espere el próximo puesto.', winNote: 'Los miembros y la pantalla solo ven el nombre del ganador, nunca los votos.',
       // staff
       staffLink: 'Líderes', staffTitle: 'Mesa de líderes', pinLabel: 'Su código personal', signOut: 'Salir',
+      staffOutQ: '¿Salir de la mesa de líderes?', staffOutBody: 'La votación sigue en los teléfonos. Para volver tendrá que escribir su código otra vez.',
       roleDirector: 'Director', rolePastor: 'Pastor', roleSecretary: 'Secretario(a)', roleTreasurer: 'Tesorero(a)',
       tLive: 'Reunión', tMembers: 'Miembros', tResults: 'Resultados',
       openMeeting: 'Abrir la reunión de votación', openMeetingQ: '¿Abrir la reunión de votación?',
@@ -76,6 +83,10 @@
       revote: function (s) { return 'Volver a votar este puesto (' + s + ' s)'; }, revoteQ: '¿Votar de nuevo?',
       revoteBody: 'Este puesto ya tiene ganador. Si vota de nuevo, cuenta la nueva votación.',
       whyMeeting: 'Primero abra la reunión.', whyRunning: 'Espere: hay otra votación en curso.', whyCands: 'Agregue al menos un nombre.',
+      openProps: function (s) { return '✎ Abrir propuestas (' + s + ' s)'; }, propsReceived: 'Propuestas recibidas', propsLive: 'Propuestas abiertas',
+      stProposed: 'Por confirmar', stTaken: function (pos) { return 'Ya elegido(a): ' + pos; },
+      takenAt: function (pos) { return 'Esa persona ya fue elegida como ' + pos + '. Una persona, un puesto.'; }, accept: 'Acepta ✓', decline: 'No acepta ✕', srcProp: function (n) { return 'Propuesto por ' + n; },
+      whyPending: function (n) { return 'Falta confirmar ' + n + (n === 1 ? ' nombre propuesto.' : ' nombres propuestos.'); },
       candidates: 'Candidatos', noCands: 'Todavía no hay candidatos para este puesto.',
       addName: 'Agregar un nombre', addNamePh: 'Nombre propuesto en la reunión', add: 'Agregar',
       withdraw: 'Retirar', restore: 'Volver a poner',
@@ -134,7 +145,7 @@
         pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
         notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
         badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
-        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.',
         roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
       },
       scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
@@ -178,6 +189,12 @@
       waitTitle: 'Waiting for the next position…', waitBody: 'Keep this screen open. When a vote starts it will appear here on its own.',
       signOutVoter: 'Sign out', signOutQ: 'Sign out?', signOutBody: 'You will need to sign in again to keep voting.',
       notYours: function (who) { return 'This vote is only for ' + who + '. Wait for the next position.'; },
+      notYoursProp: function (who) { return 'Proposals for this position are only for ' + who + '.'; },
+      propTitle: 'Propose a name', propHelp: 'Type the full name of the person you propose for this position.',
+      propPh: 'E.g.: Bro. Juan Pérez', propBtn: 'Propose', propChange: 'Change my proposal',
+      propSent: '✓ Thank you! Your proposal was received.', propFix: 'You can change it until time runs out.',
+      propClosedTitle: 'Proposed names', propClosedBody: 'The pastor will ask each person if they accept.', propNone: 'No one proposed a name.',
+      propOpen: 'Proposals open', propOnScreen: 'Type a name on your phone',
       sendVote: 'Send my vote', voteSent: '✓ Thank you for voting! Your vote was received.',
       voteFix: 'Wrong name? Tap another name, then "Change my vote" before time runs out.',
       voteNotChanged: 'Your earlier vote still counts. Tap "Change my vote" to save the change.',
@@ -194,6 +211,7 @@
       winTie: 'Tie', winTieBody: 'There will be a new vote between:', winEmpty: 'No one voted for this position.',
       winNext: 'Wait for the next position.', winNote: 'Members and the church screen only see the winner’s name, never the votes.',
       staffLink: 'Leaders', staffTitle: 'Leaders’ table', pinLabel: 'Your personal code', signOut: 'Sign out',
+      staffOutQ: 'Leave the leaders’ table?', staffOutBody: 'Voting keeps going on the phones. To come back you will type your code again.',
       roleDirector: 'Director', rolePastor: 'Pastor', roleSecretary: 'Secretary', roleTreasurer: 'Treasurer',
       tLive: 'Meeting', tMembers: 'Members', tResults: 'Results',
       openMeeting: 'Open the voting meeting', openMeetingQ: 'Open the voting meeting?',
@@ -210,6 +228,10 @@
       revote: function (s) { return 'Vote this position again (' + s + ' s)'; }, revoteQ: 'Vote again?',
       revoteBody: 'This position already has a winner. If you vote again, the new vote counts.',
       whyMeeting: 'Open the meeting first.', whyRunning: 'Wait: another vote is running.', whyCands: 'Add at least one name.',
+      openProps: function (s) { return '✎ Open proposals (' + s + ' s)'; }, propsReceived: 'Proposals received', propsLive: 'Proposals open',
+      stProposed: 'To confirm', stTaken: function (pos) { return 'Already elected: ' + pos; },
+      takenAt: function (pos) { return 'That person was already elected as ' + pos + '. One person, one position.'; }, accept: 'Accepts ✓', decline: 'Declines ✕', srcProp: function (n) { return 'Proposed by ' + n; },
+      whyPending: function (n) { return n + (n === 1 ? ' proposed name still needs' : ' proposed names still need') + ' an answer.'; },
       candidates: 'Candidates', noCands: 'No candidates for this position yet.',
       addName: 'Add a name', addNamePh: 'Name proposed at the meeting', add: 'Add',
       withdraw: 'Withdraw', restore: 'Put back',
@@ -266,7 +288,7 @@
         pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
         notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
         badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
-        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.',
         roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
       },
       scan: 'Scan to vote', scanReg: 'Scan to register',
@@ -439,9 +461,11 @@
       if (live.open === false) return h + '<div class="card center"><h2>' + esc(t().meetingOver) + '</h2></div>';
       if (r && r.status === 'open' && !allowed(r, V.group)) {
         h += '<div class="card center"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
-          countdownHtml() + '<p class="muted">' + esc(t().notYours(whoList(r.who))) + '</p></div>';
+          countdownHtml() + '<p class="muted">' + esc(r.kind === 'nominate' ? t().notYoursProp(whoList(r.who)) : t().notYours(whoList(r.who))) + '</p></div>';
       } else if (r && r.status === 'open') {
         h += '<div class="card center"><h2>' + esc(t().timeUp) + '</h2><p class="muted">' + esc(t().timeUpBody) + '</p></div>';
+      } else if (r && r.status === 'closed' && r.kind === 'nominate') {
+        h += nomineesHtml(live.nominees || [], false);
       } else if (r && r.status === 'closed' && live.show && live.show.id === r.id) {
         h += winnerHtml(live.show, false) + '<p class="muted center">' + esc(t().winNext) + '</p>';
       } else {
@@ -449,6 +473,16 @@
         if (r && r.status === 'closed') h += '<p class="muted center small">' + esc(t().closedRound(listLabel(r) + ' · ' + posName(r))) + '</p>';
       }
       return h + '<div class="center"><button class="btn linkbtn" data-action="voterOut">' + esc(t().signOutVoter) + '</button></div>';
+    },
+    nominate: function () {
+      var V = S.voter, r = S.live.round, sent = (V.noms || {})[r.id];
+      return '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
+        '<div class="card pos"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
+        countdownHtml() + '<h3 style="margin-top:10px">' + esc(t().propTitle) + '</h3><p class="hint">' + esc(t().propHelp) + '</p>' +
+        '<form id="propForm" novalidate>' + textInput('propName', sent || '', t().propPh, 'text', ' autocapitalize="words" maxlength="60"') +
+        '<div id="msg" class="msg bad" role="alert"></div>' +
+        '<button class="btn primary" id="propBtn" type="submit" style="margin-top:10px">' + esc(sent ? t().propChange : t().propBtn) + '</button></form>' +
+        (sent ? '<div class="sent"><div class="sent-big">' + esc(t().propSent) + '</div><div class="sent-small">' + esc(t().propFix) + '</div></div>' : '') + '</div>';
     },
     round: function () {
       var V = S.voter, r = S.live.round, picks = V.picks[r.id] || [], multi = r.seats > 1;
@@ -594,15 +628,16 @@
   function staffHtml() {
     var st = S.staff;
     var tabs = [['live', t().tLive], ['members', t().tMembers], ['results', t().tResults]];
-    var h = '<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:12px">' +
-      '<div><b>' + esc(t().staffTitle) + '</b> <span class="badge b-mut">' + esc(roleName(st.role)) + '</span></div>' +
-      '<button class="mini" data-action="staffOut">' + esc(t().signOut) + '</button></div>' +
+    var h = '<div style="margin-bottom:12px">' +
+      '<b>' + esc(t().staffTitle) + '</b> <span class="badge b-mut">' + esc(roleName(st.role)) + '</span></div>' +
       '<div class="tabs" role="tablist">' + tabs.map(function (x) {
         return '<button class="tab" role="tab" aria-selected="' + (st.tab === x[0]) + '" data-action="tab" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>';
       }).join('') + '</div><div id="msg" class="msg" role="status"></div>';
     if (st.tab === 'live') h += st.data ? liveTabHtml() : spinner();
     else if (st.tab === 'members') h += membersTabHtml();
     else h += st.data ? resultsTabHtml() : spinner();
+    // Sign out lives at the very bottom, away from the vote buttons, and asks first.
+    h += '<div class="staff-out"><button class="btn secondary" data-action="staffOut">' + esc(t().signOut) + '</button></div>';
     return h;
   }
 
@@ -637,7 +672,7 @@
     return null;
   }
   function liveBannerHtml(r) {
-    return '<button class="livebanner" data-action="openPos" data-key="' + esc(r.posKey) + '"><span><span class="dot" aria-hidden="true"></span><b>' + esc(t().liveNow) + ':</b> ' +
+    return '<button class="livebanner" data-action="openPos" data-key="' + esc(r.posKey) + '"><span><span class="dot" aria-hidden="true"></span><b>' + esc(r.kind === 'nominate' ? t().propsLive : t().liveNow) + ':</b> ' +
       esc(posName(r)) + ' <span class="lb-list">· ' + esc(r.lista) + '</span></span><span class="lb-open">' + esc(t().openIt) + ' ›</span></button>';
   }
   function lastResultFor(roundId) {
@@ -657,7 +692,7 @@
       if (p.lista !== lastList) { h += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
       var isLive = r && r.status === 'open' && r.posKey === p.key;
       var cls = isLive ? 'live' : (p.state === 'pending' ? '' : p.state);
-      var line = isLive ? '<span class="dot" aria-hidden="true"></span>' + esc(t().stLive) :
+      var line = isLive ? '<span class="dot" aria-hidden="true"></span>' + esc(r.kind === 'nominate' ? t().propsLive : t().stLive) :
         p.state === 'done' ? '★ ' + p.elected.map(esc).join(', ') :
         p.state === 'tie' ? esc(t().tieNeeds) : p.state === 'empty' ? esc(t().noVotes) : esc(t().pending);
       h += '<button class="tile ' + cls + '" data-action="openPos" data-key="' + esc(p.key) + '"><span class="tile-body"><span class="tt">' + esc(posName(p)) + '</span>' +
@@ -678,6 +713,11 @@
       '<div class="muted">' + esc(t().voteFor(p.seats)) + '</div>' +
       (p.state === 'done' && !(mine && running) ? '<div class="gold-chip">★ ' + p.elected.map(esc).join(', ') + '</div>' : '') + '</div>';
 
+    if (mine && running && r.kind === 'nominate') {   // proposals are open: countdown and how many came in
+      h += '<div class="card"><h3>' + esc(t().propsLive) + '</h3>' + countdownHtml() + '<p class="center recv"><b id="votesRecv">' + d.votesReceived + '</b> ' + esc(t().propsReceived) + '</p>' +
+        (can('rounds') ? '<div class="row" style="margin-top:6px"><button class="btn secondary" data-action="addTime">' + esc(t().addTime) + '</button><button class="btn secondary" data-action="stopNow">' + esc(t().stopNow) + '</button></div>' : '') + '</div>';
+      return h;
+    }
     if (mine && running) {   // the vote is on: countdown, votes received, the names in large type
       h += '<div class="card">' + countdownHtml() + '<p class="center recv"><b id="votesRecv">' + d.votesReceived + '</b> ' + esc(t().received) + '</p>' +
         '<h3>' + esc(t().onBallot) + '</h3><ol class="namelist">' + r.candidates.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' +
@@ -685,11 +725,12 @@
       return h;
     }
 
-    var res = mine && r.status === 'closed' ? lastResultFor(r.id) : p.last;
-    if (mine && r.status === 'closed' && !res) h += '<div class="card center"><p class="muted">' + esc(t().counting) + '</p>' + spinner() + '</div>';
+    var voteMine = mine && r.kind !== 'nominate';
+    var res = voteMine && r.status === 'closed' ? lastResultFor(r.id) : p.last;
+    if (voteMine && r.status === 'closed' && !res) h += '<div class="card center"><p class="muted">' + esc(t().counting) + '</p>' + spinner() + '</div>';
     else if (res) {
       h += '<div class="card"><h3>' + esc(t().resultLeaders) + '</h3>' + roundResultHtml(res, true);
-      if (mine && r.status === 'closed' && can('rounds')) {
+      if (voteMine && r.status === 'closed' && can('rounds')) {
         h += '<button class="btn secondary" data-action="showResult" data-show="' + (live.show ? '0' : '1') + '" style="margin-top:12px">' + esc(live.show ? t().hideOnScreen : t().showOnScreen) + '</button>' +
           '<p class="small muted center" style="margin:6px 0 0">' + esc(t().winNote) + '</p>';
       }
@@ -706,13 +747,20 @@
     var h = '<div class="card cands-card"><h3>' + esc(t().candidates) + '</h3>';
     if (!list) return h + spinner() + '</div>';
     var active = list.filter(function (c) { return c.state === 'active'; });
+    var pending = list.filter(function (c) { return c.state === 'proposed'; }).length;
     if (!list.length) h += '<p class="muted">' + esc(t().noCands) + '</p>';
-    list.forEach(function (c) {
-      var badge = c.state === 'active' ? 'b-ok' : c.state === 'withdrawn' ? 'b-mut' : 'b-warn';
-      var lbl = c.state === 'active' ? t().stActive : c.state === 'withdrawn' ? t().stWithdrawn : t().stWaiting;
-      var btn = !can('candidates') || c.state === 'waiting' ? '' : '<button class="mini" data-action="' + (c.state === 'active' ? 'withdraw' : 'restore') + '" data-id="' + esc(c.id) + '">' + esc(c.state === 'active' ? t().withdraw : t().restore) + '</button>';
-      h += '<div class="member"><div><div class="nm"' + (c.state === 'withdrawn' ? ' style="text-decoration:line-through;opacity:.7"' : '') + '>' + esc(c.name) + '</div>' +
-        '<span class="badge ' + badge + '">' + esc(lbl) + '</span><span class="badge b-mut">' + esc(c.source === 'Registro' ? t().srcReg : t().srcFloor) + '</span></div>' + btn + '</div>';
+    var rank = function (c) { return c.state === 'proposed' ? 0 : c.state === 'taken' ? 2 : 1; };
+    list.slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (c) {
+      var badge = c.state === 'active' ? 'b-ok' : (c.state === 'withdrawn' || c.state === 'taken') ? 'b-mut' : 'b-warn';
+      var lbl = c.state === 'active' ? t().stActive : c.state === 'withdrawn' ? t().stWithdrawn : c.state === 'proposed' ? t().stProposed :
+        c.state === 'taken' ? t().stTaken(posName(c.takenBy || {})) : t().stWaiting;
+      var prop = /^Propuesta/.test(c.source || '') ? (Number(String(c.source).replace(/\D+/g, '')) || 1) : 0;
+      var src = prop ? t().srcProp(prop) : (c.source === 'Registro' ? t().srcReg : t().srcFloor);
+      var btn = !can('candidates') || c.state === 'waiting' || c.state === 'taken' ? '' : c.state === 'proposed' ?
+        '<span class="answer"><button class="mini solid ok" data-action="accept" data-id="' + esc(c.id) + '">' + esc(t().accept) + '</button><button class="mini" data-action="decline" data-id="' + esc(c.id) + '">' + esc(t().decline) + '</button></span>' :
+        '<button class="mini" data-action="' + (c.state === 'active' ? 'withdraw' : 'restore') + '" data-id="' + esc(c.id) + '">' + esc(c.state === 'active' ? t().withdraw : t().restore) + '</button>';
+      h += '<div class="member' + (c.state === 'proposed' ? ' proposed' : c.state === 'taken' ? ' taken' : '') + '"><div><div class="nm"' + (c.state === 'withdrawn' || c.state === 'taken' ? ' style="text-decoration:line-through;opacity:.7"' : '') + '>' + esc(c.name) + '</div>' +
+        '<span class="badge ' + badge + '">' + esc(lbl) + '</span><span class="badge b-mut">' + esc(src) + '</span></div>' + btn + '</div>';
     });
     if (can('candidates')) {
       h += '<div class="field" style="margin-top:12px"><label for="addName">' + esc(t().addName) + '</label><div class="inline">' +
@@ -720,7 +768,8 @@
     }
     if (can('rounds')) {
       var secs = cfg.seconds_per_position || 15, open = m && m.open, redo = p.state === 'done';
-      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : !active.length ? t().whyCands : '';
+      h += '<button class="btn secondary big propbtn" data-action="openProps" data-key="' + esc(p.key) + '"' + (!open || roundRunning ? ' disabled' : '') + '>' + esc(t().openProps(cfg.seconds_for_proposals || 30)) + '</button>';
+      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : !active.length ? t().whyCands : '';
       h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
         (redo ? esc(t().revote(secs)) : '▶ ' + esc(t().startRound(secs))) + '</button>' + (why ? '<p class="why">' + esc(why) + '</p>' : '');
     }
@@ -802,7 +851,12 @@
   function projectorHtml() {
     var d = S.staff.data || {}, m = d.meeting, live = S.live || d.live || {}, r = live.round;
     var h = '<div class="proj">';
-    if (r && r.status === 'open' && r.endsAt + 3000 > serverNow()) {
+    if (r && r.status === 'open' && r.endsAt + 3000 > serverNow() && r.kind === 'nominate') {
+      h += '<img class="plogo sm" src="' + LOGO + '" alt=""><br><span class="listbadge" style="font-size:22px">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><div class="pos-title">' + esc(posName(r)) + '</div>' +
+        '<div class="proj-sub">' + esc(t().propOpen) + '</div>' + countdownHtml() + '<div class="small muted" style="font-size:26px">' + esc(t().propOnScreen) + '</div>';
+    } else if (r && r.status === 'closed' && r.kind === 'nominate') {
+      h += '<img class="plogo sm" src="' + LOGO + '" alt="">' + nomineesHtml(live.nominees || [], true);
+    } else if (r && r.status === 'open' && r.endsAt + 3000 > serverNow()) {
       h += '<img class="plogo sm" src="' + LOGO + '" alt=""><br><span class="listbadge" style="font-size:22px">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><div class="pos-title">' + esc(posName(r)) + '</div>' +
         countdownHtml() + '<div class="small muted" style="font-size:22px">' + esc(t().voteFor(r.seats)) + '</div><div class="cands">' + r.candidates.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
     } else if (r && r.status === 'closed' && live.show && live.show.id === r.id) {
@@ -843,6 +897,12 @@
       if (S.flash) { setMsg(S.flash); S.flash = null; }
     },
     wait: function () { tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); },
+    nominate: function () {
+      $('propForm').addEventListener('submit', function (e) { e.preventDefault(); sendNomination(); });
+      timers.tick = setInterval(function () { if (tickCountdown() <= 0) { decideVoter(); } }, 250);
+      tickCountdown();
+      schedulePoll(4000);
+    },
     round: function () {
       timers.tick = setInterval(function () {
         if (tickCountdown() <= 0) { decideVoter(); }
@@ -953,14 +1013,14 @@
     if (!live || live.meetingId !== S.voter.meetingId) { forgetVoter(); return startVote(); }
     var r = live.round;
     var screen = 'wait';
-    if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = 'round';
+    if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = r.kind === 'nominate' ? 'nominate' : 'round';
     var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open;
     var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
     if (screen === S.screen && sig === S.sig) { schedulePoll(nextPoll); return; }
-    if (screen === 'round' && S.screen === 'round' && S.curRound === r.id) {
+    if ((screen === 'round' || screen === 'nominate') && S.screen === screen && S.curRound === r.id) {
       S.sig = sig; schedulePoll(nextPoll); return;   // only the end time changed (+15 s): keep the screen and the choices
     }
-    S.curRound = screen === 'round' ? r.id : null;
+    S.curRound = (screen === 'round' || screen === 'nominate') ? r.id : null;
     stopTimers(); S.screen = screen; render(); S.sig = sig;
   }
 
@@ -996,6 +1056,36 @@
       if ($('sentOk')) $('sentOk').hidden = !same;
       if ($('sentChanged')) $('sentChanged').hidden = same;
     }
+  }
+  function sendNomination() {
+    var r = S.live.round, name = ($('propName') || {}).value || '';
+    if (name.replace(/\s/g, '').length < 3) return setMsg(t().err.needName);
+    busyBtn('propBtn', t().sending);
+    var attempt = 0;
+    var once = function () {
+      attempt++;
+      return call('voterNominate', S.voter.token, r.id, name).then(function (res) {
+        if (res.ok) {
+          S.voter.noms = S.voter.noms || {}; S.voter.noms[r.id] = res.name || name;
+          store.set('cv.voter', JSON.stringify(S.voter), true);
+          if (S.screen === 'nominate') { stopTimers(); render(); }
+          return;
+        }
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 3 && serverNow() < r.endsAt + 2500) return new Promise(function (ok) { setTimeout(ok, 700); }).then(once);
+        busyBtn('propBtn');
+        if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
+        setMsg(errText(res.code));
+      });
+    };
+    once();
+  }
+  // Proposed names, for members and the church screen (never how many people proposed each one).
+  function nomineesHtml(list, proj) {
+    var r = (S.live && S.live.round) || {};
+    return '<div class="card nominees' + (proj ? ' proj-noms' : '') + '"><span class="listbadge">' + esc(r.lista || '') + '</span><div class="win-pos">' + esc(posName(r)) + '</div>' +
+      '<h2>' + esc(t().propClosedTitle) + '</h2>' +
+      (list.length ? '<ol class="namelist">' + list.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ol><p class="muted center">' + esc(t().propClosedBody) + '</p>'
+        : '<p class="muted">' + esc(t().propNone) + '</p>') + '</div>';
   }
   function sendVote() {
     var r = S.live.round, sel = S.voter.picks[r.id] || [];
@@ -1042,9 +1132,16 @@
     S.flash = errText('staffExpired');
     go('staffPin');
   }
+  function staffSignOutNow() {
+    var st = S.staff;
+    call('staffSignOut', st.token);
+    ['cv.staff', 'cv.role', 'cv.who', 'cv.can'].forEach(function (k) { store.del(k, true); });
+    S.staff = { token: null, role: null, can: [], tab: 'live', ov: null, data: null, pos: null, cands: null, found: null, pending: null, query: '', editing: null, projector: false };
+    go('loading'); startVote();
+  }
   function staffFail(res) {
     if (res.code === 'staffExpired') { staffExpired(); return true; }
-    setMsg(errText(res.code));
+    setMsg(res.code === 'alreadyElected' && res.takenBy ? t().takenAt(posName(res.takenBy)) : errText(res.code));
     return false;
   }
 
@@ -1079,6 +1176,7 @@
         var pt = $('presTotal'); if (pt) { pt.textContent = res.present.total; $('presSplit').innerHTML = presentSplit(res.present); }
       }
       scheduleStaff();
+      refreshCands();   // proposed names arrive when time is up, and other leaders may answer them
     });
   }
 
@@ -1102,7 +1200,7 @@
   }
   function projSig() {
     var l = S.live || {}, r = l.round, m = (S.staff.data || {}).meeting;
-    return (r ? r.id + r.status + r.endsAt : '') + '|' + (l.show ? l.show.id : '') + '|' + (m ? m.open + ':' + m.code : '') + '|' + S.lang;
+    return (r ? r.id + r.status + r.endsAt : '') + '|' + (l.show ? l.show.id : '') + '|' + (l.nominees ? l.nominees.length : '') + '|' + (m ? m.open + ':' + m.code : '') + '|' + S.lang;
   }
 
   function staffTick() {
@@ -1141,6 +1239,20 @@
       if (q !== S.staff.query.trim()) return;
       S.staff.found = res.members;
       var f = $('found'); if (f) f.innerHTML = foundHtml(res.members);
+    });
+  }
+  function refreshCands() {
+    var st = S.staff, key = st.pos, r = st.data && st.data.live && st.data.live.round;
+    if (!key || st.tab !== 'live' || st.candsBusy || S.screen !== 'staff') return;
+    if (r && r.status === 'open' && r.posKey === key) return;
+    if (document.activeElement && document.activeElement.id === 'addName') return;
+    st.candsBusy = true;
+    call('staffCandidates', st.token, key).then(function (res) {
+      st.candsBusy = false;
+      if (!res.ok || st.pos !== key || S.screen !== 'staff') return;
+      if (JSON.stringify(res.candidates) === JSON.stringify(st.cands)) return;
+      st.cands = res.candidates;
+      if (!(document.activeElement && document.activeElement.id === 'addName')) { stopTimers(); render(); }
     });
   }
   function loadCands(key) {
@@ -1225,10 +1337,7 @@
       // staff
       case 'staff': if (st.token) openStaff(); else go('staffPin'); break;
       case 'staffOut':
-        call('staffSignOut', st.token);
-        ['cv.staff', 'cv.role', 'cv.who', 'cv.can'].forEach(function (k) { store.del(k, true); });
-        S.staff = { token: null, role: null, can: [], tab: 'live', ov: null, data: null, pos: null, cands: null, found: null, pending: null, query: '', editing: null, projector: false };
-        go('loading'); startVote();
+        confirmBox(t().staffOutQ, t().staffOutBody, t().signOut).then(function (y) { if (y) staffSignOutNow(); });
         break;
       case 'tab':
         if (el.getAttribute('data-tab') === 'live') { st.pos = null; st.cands = null; }   // "Reunión" always opens the list of positions
@@ -1251,6 +1360,9 @@
         act('staffAddCandidate', [st.pos, nm], null, function () { loadCands(st.pos); loadStaffLive(); });
         break;
       case 'withdraw': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
+      case 'accept': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
+      case 'decline': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
+      case 'openProps': act('staffStartNominations', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); break;
       case 'restore': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
       case 'startRound':
         var go1 = function () { act('staffStartRound', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); };

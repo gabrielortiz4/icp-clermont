@@ -154,9 +154,9 @@ test('registration can be closed from Config', () => {
 });
 
 console.log('Codes and permissions');
-test('who can do what: Treasurer runs the timer but cannot touch candidates or the meeting', () => {
+test('who can do what: Treasurer runs the timer and answers proposed names, but cannot open the meeting', () => {
   const ctx = ready(); const { g, TR, PA, SE, D } = ctx;
-  assert.strictEqual(code(g.staffAddCandidate(TR, KEY.cabPres, 'Alguien Más')), 'notAllowed');
+  assert.ok(g.staffAddCandidate(TR, KEY.cabPres, 'Alguien Más').ok, 'all four code holders can add names');
   assert.strictEqual(code(g.staffOpenMeeting(TR)), 'notAllowed');
   assert.strictEqual(code(g.staffOpenMeeting(SE)), 'notAllowed');
   assert.strictEqual(code(g.staffPublishFinal(PA, true)), 'notAllowed');
@@ -165,7 +165,7 @@ test('who can do what: Treasurer runs the timer but cannot touch candidates or t
   assert.ok(g.staffAddCandidate(SE, KEY.cabPres, 'Hno. Samuel Cruz').ok, 'secretary adds candidates');
   assert.ok(g.staffStartRound(TR, KEY.cabPres).ok, 'treasurer starts the timer');
   assert.ok(g.staffSaveMember(TR, { name: 'Nueva Hermana', phone: '1234', gender: 'Mujer', youth: false }).ok, 'treasurer edits records');
-  same(g.staffSignIn(PINS.TREASURER_PIN).can, ['members', 'rounds']);
+  same(g.staffSignIn(PINS.TREASURER_PIN).can, ['members', 'rounds', 'candidates']);
   same(g.staffSignIn(PINS.DIRECTOR_PIN).can, ['members', 'rounds', 'candidates', 'meeting', 'final']);
   assert.ok(D);
 });
@@ -343,6 +343,96 @@ test('GitHub Pages API (doPost): same functions, JSON out, nothing else callable
   assert.ok(tok && post({ fn: 'staffOverview', args: [tok] }).ok, 'a leader can work through the API');
   assert.ok(!post({ fn: 'staffStartRound', args: ['', 'general|kids'] }).ok, 'no token, no countdown');
 });
+test('proposals: members of the right group type names; leaders confirm each before the vote', () => {
+  const ctx = ready(); const { g, TR, PA } = ctx;
+  const { sign } = meeting(ctx);
+  const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
+  const ana = sign('Ana Torres', '1234', 'women').token;
+  addCands(ctx, KEY.cabPres, ['Hno. Ya Estaba']);
+  const r = g.staffStartNominations(TR, KEY.cabPres).round;
+  same([r.kind, r.status, r.seconds], ['nominate', 'open', 30]);
+  assert.strictEqual(code(g.voterVote(pedro, r.id, [0])), 'roundClosed', 'no voting during proposals');
+  assert.strictEqual(code(g.voterNominate(ana, r.id, 'Hno. Otro')), 'notYourList', 'women cannot propose for Caballeros');
+  assert.strictEqual(code(g.voterNominate(pedro, r.id, ' ')), 'needName');
+  assert.ok(g.voterNominate(pedro, r.id, 'Hno. Juan Pérez').ok);
+  assert.ok(g.voterNominate(samuel, r.id, 'juan perez').ok, 'same name, different spelling');
+  assert.ok(g.voterNominate(pedro, r.id, '=Hno. Luis Soto').ok, 'a second send replaces the first (and formulas are made safe)');
+  assert.strictEqual(g.staffLive(TR).votesReceived, 2, 'leaders see how many proposals came in');
+  assert.strictEqual(code(g.staffStartRound(TR, KEY.cabPres)), 'roundRunning');
+  g.__mock.advance(40);
+  const res = g.staffCloseRound(TR).result;
+  same(res.names.map((x) => [x.name, x.count]).sort(), [["'=Hno. Luis Soto", 1], ['juan perez', 1]]);
+  const live = g.liveState().live;
+  assert.ok(!/count/.test(JSON.stringify(live)), 'phones never get how many people proposed each name');
+  same(live.nominees.length, 2);
+  let cands = g.staffCandidates(TR, KEY.cabPres).candidates;
+  same(cands.filter((c) => c.state === 'proposed').length, 2);
+  assert.strictEqual(code(g.staffStartRound(TR, KEY.cabPres)), 'pendingProposals', 'vote waits until every name is answered');
+  const juan = cands.find((c) => /juan/.test(c.name)), luis = cands.find((c) => /Luis/.test(c.name));
+  assert.ok(g.staffSetCandidate(PA, juan.id, true).ok, 'accepts');
+  assert.ok(g.staffSetCandidate(TR, luis.id, false).ok, 'declines');
+  const vote = g.staffStartRound(TR, KEY.cabPres);
+  assert.ok(vote.ok, JSON.stringify(vote));
+  same(vote.round.candidates.sort(), ['Hno. Ya Estaba', 'juan perez'].sort());
+  // a declined name proposed again comes back as "por confirmar", and nothing is duplicated
+  g.staffStopNow(TR); g.__mock.advance(5); g.staffCloseRound(TR);
+  const r2 = g.staffStartNominations(TR, KEY.cabPres).round;
+  g.voterNominate(samuel, r2.id, 'Hermano Luis Soto');
+  g.voterNominate(pedro, r2.id, 'Hno. Ya Estaba');
+  g.__mock.advance(40); g.staffCloseRound(TR);
+  cands = g.staffCandidates(TR, KEY.cabPres).candidates;
+  same(cands.map((c) => [c.name.replace(/^'=/, ''), c.state]).sort(), [['Hno. Luis Soto', 'proposed'], ['Hno. Ya Estaba', 'active'], ['juan perez', 'active']]);
+  assert.ok(!Object.keys(g.__mock.props()).some((k) => k.startsWith('NM_')), 'proposal keys erased after closing');
+});
+test('one person, one position: whoever wins leaves the other positions of that list', () => {
+  const ctx = ready(); const { g, TR, PA, SE } = ctx;
+  const { sign } = meeting(ctx);
+  const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
+  const VP = 'caballeros|vicepresidente', TES = 'caballeros|tesorero', SEC = 'caballeros|secretario';
+  assert.ok(g.publicRegister({ name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres, VP, SEC] }).ok);
+  g.staffSetStatus(SE, idOf(g, SE, 'efrain'), 'approved');
+  addCands(ctx, KEY.cabPres, ['Hno. Luis Soto']);
+  addCands(ctx, VP, ['Hno. Ramón Díaz']);
+  addCands(ctx, SEC, ['Hno. Luis Soto']);
+  addCands(ctx, KEY.obreros, ['Efraín Torres', 'Ana Torres']);
+  same(g.staffCandidates(TR, VP).candidates.map((c) => c.state), ['active', 'active'], 'before the vote he is on every list');
+  const pres = runRound(ctx, KEY.cabPres, [[pedro, [0]], [samuel, [0]]]);
+  same(pres.rows[0].name, 'Efraín Torres');
+  let vp = g.staffCandidates(TR, VP).candidates;
+  const efr = vp.find((c) => /Efra/.test(c.name));
+  same([efr.state, efr.takenBy.es], ['taken', 'Presidente'], 'crossed off Vicepresidente');
+  same(g.staffCandidates(TR, SEC).candidates.find((c) => /Efra/.test(c.name)).state, 'taken', 'and Secretario');
+  same(g.staffCandidates(TR, KEY.cabPres).candidates.find((c) => /Efra/.test(c.name)).state, 'active', 'still shown where he won');
+  same(g.staffCandidates(TR, KEY.obreros).candidates.find((c) => /Efra/.test(c.name)).state, 'active', 'other lists are not touched by default');
+  assert.strictEqual(code(g.staffSetCandidate(PA, efr.id, true)), 'alreadyElected', 'cannot be put back');
+  const add = g.staffAddCandidate(PA, TES, 'Hermano Efrain Torres');
+  same([add.code, add.takenBy.es], ['alreadyElected', 'Presidente'], 'cannot be added to another position, any spelling');
+  const ov = g.staffOverview(TR).positions.find((p) => p.key === VP);
+  same(ov.active, 1, 'overview counts him out');
+  // phones cannot propose him either
+  const n = g.staffStartNominations(TR, TES).round;
+  assert.strictEqual(code(g.voterNominate(pedro, n.id, 'hno efrain torres')), 'alreadyElected');
+  assert.ok(g.voterNominate(samuel, n.id, 'Hno. Ramón Díaz').ok);
+  g.__mock.advance(40); g.staffCloseRound(TR);
+  same(g.liveState().live.nominees, ['Hno. Ramón Díaz']);
+  // the Vicepresidente ballot leaves him out; when Ramón wins, his pending Tesorero proposal drops off too
+  const vr = g.staffStartRound(TR, VP);
+  same(vr.round.candidates, ['Hno. Ramón Díaz'], 'ballot leaves the President out');
+  g.voterVote(pedro, vr.round.id, [0]); g.__mock.advance(40); g.staffCloseRound(TR);
+  same(g.staffCandidates(TR, TES).candidates.map((c) => [c.name, c.state, c.takenBy && c.takenBy.es]), [['Hno. Ramón Díaz', 'taken', 'Vicepresidente']]);
+  assert.strictEqual(code(g.staffStartRound(TR, TES)), 'noCandidates', 'no pending names left to answer, nobody left to vote for');
+  // a re-vote of President that someone else wins puts Efraín back on the other lists
+  runRound(ctx, KEY.cabPres, [[pedro, [1]], [samuel, [1]]]);
+  same(g.staffCandidates(TR, SEC).candidates.map((c) => [c.name, c.state]), [['Efraín Torres', 'active'], ['Hno. Luis Soto', 'taken']]);
+  // the setting: todas = every position in the church; no = off
+  const cfg = g.__mock.sheet('Config').rows.find((r) => r[0] === 'one_position_per_person');
+  cfg[1] = 'todas'; g.__mock.advance(61);
+  runRound(ctx, KEY.cabPres, [[pedro, [0]], [samuel, [0]]]);
+  same(g.staffCandidates(TR, KEY.obreros).candidates.find((c) => /Efra/.test(c.name)).state, 'taken', 'todas reaches Obreros');
+  cfg[1] = 'No'; g.__mock.advance(61);
+  same(g.staffCandidates(TR, VP).candidates.find((c) => /Efra/.test(c.name)).state, 'active', 'no turns the rule off');
+});
+
 test('only the four code holders can start the countdown', () => {
   const ctx = ready(); const { g } = ctx;
   const { sign } = meeting(ctx);

@@ -52,7 +52,7 @@ var STAFF = [
 var CAN = {
   members: ['director', 'pastor', 'secretary', 'treasurer'],   // approve, add, edit members
   rounds: ['director', 'pastor', 'secretary', 'treasurer'],    // start/stop the timer, show results
-  candidates: ['director', 'pastor', 'secretary'],             // add floor names, withdraw candidates
+  candidates: ['director', 'pastor', 'secretary', 'treasurer'], // add names, accept or decline proposed names
   meeting: ['director', 'pastor'],                             // open/close the voting meeting
   final: ['director']                                          // publish final results, reset
 };
@@ -97,7 +97,7 @@ function doGet(e) {
 // computer is signed into several Google accounts (the reason the script.google.com
 // link fails in regular browsers). Only the functions listed here can be called.
 var API_FUNCTIONS = ['getBoot', 'getRegisterInfo', 'publicRegister', 'memberLookup', 'memberUpdate',
-  'getPublicState', 'liveState', 'voterSignIn', 'voterVote',
+  'getPublicState', 'liveState', 'voterSignIn', 'voterVote', 'voterNominate', 'staffStartNominations',
   'staffSignIn', 'staffSignOut', 'staffOverview', 'staffListPending', 'staffFindMember', 'staffSaveMember',
   'staffSetStatus', 'staffUnlock', 'staffCandidates', 'staffAddCandidate', 'staffSetCandidate',
   'staffOpenMeeting', 'staffCloseMeeting', 'staffLive', 'staffStartRound', 'staffAddTime', 'staffStopNow',
@@ -121,7 +121,7 @@ function apiFunction_(name) {
   return {
     getBoot: getBoot, getRegisterInfo: getRegisterInfo, publicRegister: publicRegister, memberLookup: memberLookup,
     memberUpdate: memberUpdate, getPublicState: getPublicState, liveState: liveState, voterSignIn: voterSignIn,
-    voterVote: voterVote, staffSignIn: staffSignIn, staffSignOut: staffSignOut, staffOverview: staffOverview,
+    voterVote: voterVote, voterNominate: voterNominate, staffStartNominations: staffStartNominations, staffSignIn: staffSignIn, staffSignOut: staffSignOut, staffOverview: staffOverview,
     staffListPending: staffListPending, staffFindMember: staffFindMember, staffSaveMember: staffSaveMember,
     staffSetStatus: staffSetStatus, staffUnlock: staffUnlock, staffCandidates: staffCandidates,
     staffAddCandidate: staffAddCandidate, staffSetCandidate: staffSetCandidate, staffOpenMeeting: staffOpenMeeting,
@@ -261,7 +261,7 @@ function voterVote(token, roundId, picks) {
   var live = readLive_();
   if (!live || live.meetingId !== t.meetingId) return fail_('sessionExpired');
   var r = live.round;
-  if (!r || r.id !== roundId || r.status !== 'open') return fail_('roundClosed');
+  if (!r || r.id !== roundId || r.status !== 'open' || r.kind === 'nominate') return fail_('roundClosed');
   if (Date.now() > r.endsAt + APP.GRACE_MS) return fail_('roundClosed');
   if (!(r.who === 'all' || r.who === t.group)) return fail_('notYourList');
   if (!Array.isArray(picks)) return fail_('badBallot');
@@ -321,13 +321,14 @@ function staffOverview(token) {
   });
   var pos = readPositions_();
   var cands = loadCandidates_();
+  var elected = electedNow_();
   return {
     ok: true, role: s.role, who: s.who, can: canList_(s.role),
     counts: n, locked: locked,
     registrationOpen: readConfig_().registration_open,
     finalPublic: all.FINAL_PUBLIC === '1',
     positions: pos.positions.map(function (p) {
-      var list = candidatesFor_(p, cands, members);
+      var list = candidatesFor_(p, cands, members, elected);
       return { key: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats, active: list.filter(function (c) { return c.state === 'active'; }).length };
     }),
     positionIssues: pos.issues,
@@ -443,6 +444,8 @@ function staffAddCandidate(token, posKey, name) {
     if (!p) return fail_('positionNotFound');
     var clean = cleanCell_(name, 80);
     if (nameTokens_(clean).length < 1) return fail_('needFullName');
+    var took = takenFor_(p, clean, electedNow_());
+    if (took) return takenFail_(took);
     var existing = candidatesFor_(p, loadCandidates_(), loadMembers_());
     var dup = existing.filter(function (c) { return foldText_(c.name) === foldText_(clean); })[0];
     if (dup && dup.state === 'active') return fail_('alreadyCandidate');
@@ -509,7 +512,7 @@ function staffLive(token) {
   var live = readLive_();
   var present = { men: 0, women: 0, youth: 0, total: 0 };
   var votes = 0;
-  var prefix = live && live.round ? 'RV_' + live.round.id + '_' : null;
+  var prefix = live && live.round ? (live.round.kind === 'nominate' ? 'NM_' : 'RV_') + live.round.id + '_' : null;
   Object.keys(all).forEach(function (k) {
     if (k.indexOf('AT_') === 0) { var a = JSON.parse(all[k]); present[a.g]++; present.total++; }
     else if (prefix && k.indexOf(prefix) === 0) votes++;
@@ -543,12 +546,14 @@ function staffStartRound(token, posKey, tieOf) {
       if (!parent || parent.posKey !== p.key) return fail_('positionNotFound');
       var tb = tieInfo_(parent);
       if (!tb.tied.length) return fail_('noTie');
-      names = tb.tied;
+      var el = electedNow_();
+      names = tb.tied.filter(function (nm) { return !takenFor_(p, nm, el); });
       carry = tb.carry;
       seats = parent.seats - parent.carry.length - tb.clear.length;
     } else {
-      names = candidatesFor_(p, loadCandidates_(), loadMembers_())
-        .filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+      var list = candidatesFor_(p, loadCandidates_(), loadMembers_());
+      if (list.some(function (c) { return c.state === 'proposed'; })) return fail_('pendingProposals');
+      names = list.filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
     }
     if (!names.length) return fail_('noCandidates');
     seats = Math.max(1, Math.min(seats, names.length));
@@ -565,6 +570,120 @@ function staffStartRound(token, posKey, tieOf) {
     log_(s.who, 'Started ' + round.id, p.lista + ' · ' + p.es + (tieOf ? ' (desempate)' : '') + ': ' + names.join(', '));
     return { ok: true, round: round };
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Proposals from the floor: members type names on their phones        */
+/* ------------------------------------------------------------------ */
+// A leader opens proposals for one position (30 s by default). Members of the group that votes
+// for it type a name. When time is up the names become "Por confirmar" candidates; leaders ask
+// each person and tap Acepta / No acepta. The vote cannot start until every name is answered.
+function staffStartNominations(token, posKey) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    var live = readLive_();
+    if (live && live.round && live.round.status === 'open') {
+      if (Date.now() <= live.round.endsAt + APP.GRACE_MS + 1000) return fail_('roundRunning');
+      closeRoundNow_(s);
+    }
+    var p = positionByKey_(posKey);
+    if (!p) return fail_('positionNotFound');
+    var secs = readConfig_().seconds_for_proposals;
+    var n = (Number(P.getProperty('ROUND_SEQ')) || 0) + 1;
+    var now = Date.now();
+    var round = {
+      id: 'N' + n, kind: 'nominate', posKey: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats,
+      candidates: [], carry: [], tieOf: null, startedAt: now, endsAt: now + secs * 1000, seconds: secs, status: 'open', by: s.who
+    };
+    P.setProperty('ROUND_SEQ', String(n));
+    writeLive_({ meetingId: meeting.id, open: true, round: round, show: null });
+    log_(s.who, 'Opened proposals ' + round.id, p.lista + ' · ' + p.es);
+    return { ok: true, round: round };
+  });
+}
+
+// No lock: each member's proposal has its own key, so sending again replaces the first one.
+function voterNominate(token, roundId, name) {
+  var t = verifyToken_(token);
+  if (!t) return fail_('sessionExpired');
+  var live = readLive_();
+  if (!live || live.meetingId !== t.meetingId) return fail_('sessionExpired');
+  var r = live.round;
+  if (!r || r.id !== roundId || r.status !== 'open' || r.kind !== 'nominate') return fail_('roundClosed');
+  if (Date.now() > r.endsAt + APP.GRACE_MS) return fail_('roundClosed');
+  if (!(r.who === 'all' || r.who === t.group)) return fail_('notYourList');
+  var clean = cleanCell_(name, 60);
+  if (foldText_(clean).replace(/[^a-z]/g, '').length < 3) return fail_('needName');
+  if (takenFor_({ key: r.posKey, lista: r.lista }, clean, electedNow_())) return fail_('alreadyElected');
+  props_().setProperty('NM_' + r.id + '_' + hash_(t.memberId + '|' + r.id), clean);
+  return { ok: true, name: clean };
+}
+
+// "Hno. Juan Pérez", "juan perez" and "Hermano Juan Perez" are the same person.
+function proposalKey_(name) {
+  return foldText_(name).replace(/[^a-z ]/g, ' ').split(/\s+/)
+    .filter(function (w) { return w && !/^(hno|hna|hermano|hermana|herm|sr|sra|srta|don|dona)$/.test(w); }).join(' ');
+}
+
+function closeProposalsNow_(s) {
+  var P = props_();
+  var all = P.getProperties();
+  var live = readLive_();
+  var r = live.round;
+  var prefix = 'NM_' + r.id + '_';
+  var groups = {}, order = [], keep = {};
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf(prefix) !== 0) { keep[k] = all[k]; return; }
+    var name = all[k], key = proposalKey_(name);
+    if (!key) return;
+    if (!groups[key]) { groups[key] = { name: name, count: 0 }; order.push(key); }
+    groups[key].count++;
+  });
+  order.sort(function (a, b) { return groups[b].count - groups[a].count || (a < b ? -1 : 1); });
+  var p = positionByKey_(r.posKey) || { key: r.posKey, lista: r.lista, es: r.es };
+  var elected = electedNow_(), skipped = [];
+  order = order.filter(function (key) {
+    if (!takenFor_(p, groups[key].name, elected)) return true;
+    skipped.push(groups[key].name);
+    return false;
+  });
+  var existing = candidatesFor_(p, loadCandidates_(), loadMembers_(), elected);
+  var byKey = {};
+  existing.forEach(function (c) { byKey[proposalKey_(c.name)] = c; });
+  var names = [], newRows = [], who = s ? s.who : '', when = stamp_();
+  var rows = loadCandidates_(), rowOf = {};
+  rows.forEach(function (c) { rowOf[c.id] = c.row; });
+  var startId = maxSeq_(rows.map(function (c) { return c.id; }), 'C', 'LAST_CANDIDATE_ID');
+  order.forEach(function (key) {
+    var g = groups[key], c = byKey[key];
+    names.push({ name: c ? c.name : g.name, count: g.count });
+    if (c && (c.state === 'active' || c.state === 'proposed' || c.state === 'waiting')) return;   // already on the list
+    if (c) { sheet_(TAB.candidates).getRange(rowOf[c.id], CC.source, 1, 3).setValues([['Propuesta · ' + g.count, 'Por confirmar', who + ' · ' + when]]); return; }   // declined earlier, proposed again
+    startId++;
+    newRows.push(['C' + ('0000' + startId).slice(-4), p.lista, p.es, g.name, '', 'Propuesta · ' + g.count, 'Por confirmar', who + ' · ' + when]);
+  });
+  if (newRows.length) {
+    appendRows_(TAB.candidates, newRows);
+    P.setProperty('LAST_CANDIDATE_ID', String(startId));
+  }
+  cache_().remove('CANDS');
+  var result = { id: r.id, kind: 'nominate', posKey: r.posKey, lista: r.lista, es: r.es, en: r.en, names: names, closedAt: Date.now(), by: who };
+  r.status = 'closed';
+  live.round = r;
+  live.show = null;
+  live.nominees = names.map(function (x) { return x.name; });   // phones and the screen see the names, not how many proposed each
+  live.updatedAt = Date.now();
+  keep['NOM_' + r.id] = JSON.stringify(result);
+  keep.LIVE = JSON.stringify(live);
+  P.setProperties(keep, true);     // one write: saves the result and erases this round's proposal keys
+  cache_().put('LIVE', keep.LIVE, 21600);
+  log_(who, 'Closed proposals ' + r.id, r.lista + ' · ' + r.es + ': ' + names.map(function (x) { return x.name + ' (' + x.count + ')'; }).join(', ') +
+    (skipped.length ? ' · skipped, already elected: ' + skipped.join(', ') : ''));
+  return result;
 }
 
 function staffAddTime(token, seconds) {
@@ -637,12 +756,13 @@ function staffReset(token, confirmText) {
     var all = P.getProperties();
     var keep = {};
     Object.keys(all).forEach(function (k) {
-      if (/^(RV_|ROUND_|AT_|F_)/.test(k)) return;
+      if (/^(RV_|ROUND_|AT_|F_|NM_|NOM_)/.test(k)) return;
       if (/^(MEETING|ROUNDS|ROUND_SEQ|FINAL_PUBLIC|LIVE)$/.test(k)) return;
       keep[k] = all[k];
     });
     P.setProperties(keep, true);
     cache_().remove('LIVE');
+    cache_().remove('ELECTED');
     [TAB.results, TAB.ballots, TAB.attendance].forEach(function (name) {
       var sh = ss_().getSheetByName(name);
       if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, sh.getLastColumn())).clearContent();
@@ -664,7 +784,9 @@ function setup() {
     ['title_en', 'Leader Election', 'Election title in English'],
     ['default_language', 'es', 'es or en: the language the pages open in'],
     ['registration_open', 'Sí', 'Sí = members can register and update; No = registration closed'],
-    ['seconds_per_position', 15, 'Seconds members have to vote on each position']
+    ['seconds_per_position', 15, 'Seconds members have to vote on each position'],
+    ['seconds_for_proposals', 30, 'Seconds members have to propose names for a position'],
+    ['one_position_per_person', 'lista', 'lista = someone elected in a list (e.g. Caballeros) leaves the other positions of that list; todas = leaves every other position; no = off']
   ]);
   ensureSheet_(ss, TAB.members, [
     'ID', 'Nombre completo / Full name', 'Teléfono / Phone', 'Hombre o Mujer', 'Jóvenes (Sí/No)',
@@ -1002,7 +1124,8 @@ function rosterIssues_(members) {
 
 function readConfig_() {
   var cfg = { church_name: 'ICP Clermont', title_es: 'Elección de Líderes', title_en: 'Leader Election',
-    default_language: 'es', registration_open: 'si', seconds_per_position: '15' };
+    default_language: 'es', registration_open: 'si', seconds_per_position: '15', seconds_for_proposals: '30',
+    one_position_per_person: 'lista' };
   var sh = sheet_(TAB.config);
   if (sh && sh.getLastRow() >= 2) {
     sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
@@ -1013,6 +1136,9 @@ function readConfig_() {
   cfg.default_language = cfg.default_language.toLowerCase().indexOf('en') === 0 ? 'en' : 'es';
   cfg.registration_open = /^(si|yes|y|s|true|1|abierto|open)$/.test(foldText_(cfg.registration_open));
   cfg.seconds_per_position = Math.max(5, Math.min(120, parseInt(cfg.seconds_per_position, 10) || 15));
+  cfg.seconds_for_proposals = Math.max(5, Math.min(180, parseInt(cfg.seconds_for_proposals, 10) || 30));
+  var one = foldText_(cfg.one_position_per_person);
+  cfg.one_position_per_person = /^(no|off|apagado|desactivado)$/.test(one) ? 'off' : (/^(toda|todas|todo|iglesia|all|church)/.test(one) ? 'all' : 'list');
   return cfg;
 }
 
@@ -1056,7 +1182,8 @@ function loadCandidates_() {
       out.push({
         row: i + 2, id: String(r[CC.id - 1]).trim(), posKey: posKey_(r[CC.lista - 1], r[CC.puesto - 1]), name: name,
         member: String(r[CC.member - 1]).trim(), source: String(r[CC.source - 1]).trim(),
-        status: /^retir|^withdr|^no$/i.test(foldText_(r[CC.status - 1])) ? 'withdrawn' : 'active'
+        status: /^retir|^withdr|^no$|^no acepta|^declin/i.test(foldText_(r[CC.status - 1])) ? 'withdrawn' :
+          (/^por confirmar|^propuest|^proposed|^pending/i.test(foldText_(r[CC.status - 1])) ? 'proposed' : 'active')
       });
     });
   }
@@ -1064,16 +1191,55 @@ function loadCandidates_() {
   return out;
 }
 
-// state: active | withdrawn | waiting (member not approved yet)
-function candidatesFor_(p, cands, members) {
+// state: active | withdrawn | proposed (waiting for Acepta / No acepta) | waiting (member not approved yet)
+//        | taken (already elected to another position: one person, one position)
+function candidatesFor_(p, cands, members, elected) {
   var byId = {};
   members.forEach(function (m) { byId[m.id] = m; });
+  elected = elected || electedNow_();
   return cands.filter(function (c) { return c.posKey === p.key; }).map(function (c) {
     var m = c.member ? byId[c.member] : null;
-    var state = c.status === 'withdrawn' ? 'withdrawn' : (c.member && (!m || m.status !== 'approved') ? 'waiting' : 'active');
-    return { id: c.id, name: m ? m.name : c.name, member: c.member, source: c.source, state: state };
+    var name = m ? m.name : c.name;
+    var took = takenFor_(p, name, elected) || (m && m.name !== c.name ? takenFor_(p, c.name, elected) : null);
+    var state = took ? 'taken' : c.status === 'withdrawn' ? 'withdrawn' : c.status === 'proposed' ? 'proposed' :
+      (c.member && (!m || m.status !== 'approved') ? 'waiting' : 'active');
+    var out = { id: c.id, name: name, member: c.member, source: c.source, state: state };
+    if (took) out.takenBy = { lista: took.lista, es: took.es, en: took.en };
+    return out;
   });
 }
+
+// One person, one position. Everyone elected so far, by name, with the position they won.
+// Cached for a minute; counting a position clears it.
+function electedNow_() {
+  var C = cache_();
+  var hit = C.get('ELECTED');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var scope = readConfig_().one_position_per_person, map = {};
+  if (scope !== 'off') {
+    buildSummary_(props_().getProperties()).forEach(function (p) {
+      p.elected.forEach(function (name) {
+        var k = proposalKey_(name);
+        if (k) (map[k] = map[k] || []).push({ posKey: p.key, lista: p.lista, es: p.es, en: p.en });
+      });
+    });
+  }
+  var out = { scope: scope, map: map };
+  try { C.put('ELECTED', JSON.stringify(out), 60); } catch (e) { /* ignore */ }
+  return out;
+}
+
+// The other position this name already won (same list, or anywhere when the setting says todas), or null.
+function takenFor_(p, name, elected) {
+  if (!elected || elected.scope === 'off') return null;
+  var hits = elected.map[proposalKey_(name)] || [];
+  for (var i = 0; i < hits.length; i++) {
+    if (hits[i].posKey === p.key) continue;
+    if (elected.scope === 'all' || foldText_(hits[i].lista) === foldText_(p.lista)) return hits[i];
+  }
+  return null;
+}
+function takenFail_(took) { return { ok: false, code: 'alreadyElected', takenBy: { lista: took.lista, es: took.es, en: took.en } }; }
 
 function activeNominations_(memberId) {
   return loadCandidates_().filter(function (c) { return c.member === memberId && c.status === 'active'; }).map(function (c) { return c.posKey; });
@@ -1107,9 +1273,14 @@ function setNominations_(member, runFor, who) {
 function setCandidateState_(s, candidateId, state) {
   var c = loadCandidates_().filter(function (x) { return x.id === candidateId; })[0];
   if (!c) return fail_('candidateNotFound');
+  if (state === 'Activo') {
+    var took = takenFor_({ key: c.posKey, lista: (positionByKey_(c.posKey) || {}).lista || c.posKey.split('|')[0] }, c.name, electedNow_());
+    if (took) return takenFail_(took);
+  }
   sheet_(TAB.candidates).getRange(c.row, CC.status, 1, 2).setValues([[state, s.who + ' · ' + stamp_()]]);
   cache_().remove('CANDS');
-  log_(s.who, state === 'Activo' ? 'Restored candidate' : 'Withdrew candidate', c.name + ' (' + c.id + ')');
+  log_(s.who, state === 'Activo' ? (c.status === 'proposed' ? 'Accepted proposed name' : 'Restored candidate') :
+    (c.status === 'proposed' ? 'Proposed name declined' : 'Withdrew candidate'), c.name + ' (' + c.id + ')');
   return { ok: true };
 }
 
@@ -1118,6 +1289,8 @@ function setCandidateState_(s, candidateId, state) {
 /* ------------------------------------------------------------------ */
 
 function closeRoundNow_(s) {
+  var lv = readLive_();
+  if (lv && lv.round && lv.round.kind === 'nominate') return closeProposalsNow_(s);
   var P = props_();
   var all = P.getProperties();
   var live = readLive_();
@@ -1161,6 +1334,7 @@ function closeRoundNow_(s) {
   keep.LIVE = JSON.stringify(live);
   P.setProperties(keep, true);     // one write: saves the result and erases this round's scrambled vote keys
   cache_().put('LIVE', keep.LIVE, 21600);
+  cache_().remove('ELECTED');
 
   var when = stamp_();
   var resRows = rows.map(function (x) {

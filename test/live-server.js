@@ -23,6 +23,7 @@ const P = g.PropertiesService.getScriptProperties();
 P.setProperty('DIRECTOR_PIN', '135790'); P.setProperty('PASTOR_PIN', '111222');
 P.setProperty('SECRETARY_PIN', '555666'); P.setProperty('TREASURER_PIN', '333444');
 g.__mock.sheet('Config').rows.find((r) => r[0] === 'seconds_per_position')[1] = Number(process.env.SECS || 6);
+g.__mock.sheet('Config').rows.find((r) => r[0] === 'seconds_for_proposals')[1] = Number(process.env.PSECS || 8);
 g.__mock.setRows('Members', [
   ['', 'Ana Torres', '(352) 555-1234', 'Mujer', 'No', '', 'Aprobado'],
   ['', 'Juan Carlos Pérez Rivera', '(352) 555-0123', 'Hombre', 'No', '', 'Aprobado'],
@@ -35,6 +36,7 @@ g.__mock.setRows('Members', [
 const D = g.staffSignIn('135790').token;
 const add = (key, names) => names.forEach((n) => g.staffAddCandidate(D, key, n));
 add('caballeros|presidente', ['Hno. Samuel Cruz', 'Hno. Ángel Rivera']);
+add('caballeros|vicepresidente', ['Hno. Samuel Cruz']);   // runs for both; once elected President he drops off Vicepresidente
 add('damas|presidenta', ['Hna. Lydia Vega', 'Hna. Iris Colón', 'Hna. Gloria Díaz']);
 add('general|obreros', ['Hno. Efraín Torres', 'Hna. Noemí Ramos', 'Hno. David Ortiz', 'Hna. Carmen Ortiz', 'Hno. José Santiago']);
 g.staffSignOut(D);
