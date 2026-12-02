@@ -172,6 +172,12 @@ try:
     check("church logo on the screen while voting", proj.locator("img.plogo").count() == 1)
     shot(proj, "11-pantalla-votando", full=False)
     shot(pedro, "12-telefono-no-le-toca")
+    # Presidenta: lights and drum roll first, then the name with fireworks
+    expect(proj.locator("#reveal")).to_be_visible(timeout=20000)
+    check("Presidenta gets the drum-roll reveal on the church screen", "Y el resultado es" in proj.locator("#reveal").inner_text())
+    expect(proj.locator("#reveal")).to_have_count(0, timeout=8000)
+    check("after the drum roll: fireworks and the name in 3D", proj.locator("canvas#fw").count() == 1 and proj.locator(".winner.win-big").count() == 1)
+    check("church screen has a sound on/off button", proj.locator("[data-action=sound]").count() == 1)
     expect(adm.get_by_role("button", name="Ocultar ganador")).to_be_visible(timeout=15000)   # winner went up on its own
     expect(adm.locator(".res-row").first).to_contain_text("Hna. Lydia Vega")
     check("leaders see the tally: Lydia 2 votes", "2 votos" in adm.locator(".res-row").first.inner_text())
@@ -179,6 +185,7 @@ try:
     for pg in (proj, ana, pedro):
         expect(pg.locator(".win-name")).to_have_text(["Hna. Lydia Vega"], timeout=8000)
     check("winner shows automatically on phones and screen", True)
+    check("phones play the big reveal too (no sound on phones)", all(pg.evaluate("document.body.dataset.lastReveal") == "big" for pg in (ana, pedro)))
     check("church logo on every winner card", all(pg.locator(".winner img.win-logo").count() == 1 for pg in (proj, ana, pedro)))
     check("Damas winner says Electa", ana.locator(".win-label").inner_text().strip().lower() == "electa")
     for pg, nm in ((ana, "phone"), (pedro, "other group's phone"), (proj, "church screen")):
@@ -235,10 +242,16 @@ try:
         expect(pg.get_by_role("radio", name="Hno. Samuel Cruz")).to_be_visible(timeout=6000)
         pg.get_by_role("radio", name="Hno. Samuel Cruz").click(); pg.click("#voteBtn")
         expect(pg.get_by_text("Gracias por votar")).to_be_visible()
+    proj.wait_for_function("() => !!document.getElementById('reveal')", polling=50, timeout=20000)   # Presidente: drum roll again
+    proj.wait_for_timeout(600)
+    shot(proj, "16d-pantalla-redoble", full=False)
+    if pedro.locator("#reveal").count():
+        shot(pedro, "16e-telefono-redoble", full=False)
     expect(adm.get_by_role("button", name="Ocultar ganador")).to_be_visible(timeout=15000)
     expect(pedro.locator(".win-name")).to_have_text(["Hno. Samuel Cruz"], timeout=8000)
     check("tie-break winner shows on phones", True)
-    pedro.wait_for_timeout(2200)   # let the entrance animation settle
+    expect(pedro.locator("#reveal")).to_have_count(0, timeout=8000)
+    pedro.wait_for_timeout(1500)   # fireworks going, name settled
     shot(pedro, "16b-telefono-ganador-desempate")
 
     # ---------------- Obreros: everyone, up to 4 ----------------
@@ -256,6 +269,7 @@ try:
     expect(adm.get_by_role("button", name="Ocultar ganador")).to_be_visible(timeout=15000)
     expect(daniel.locator(".win-name")).to_have_count(4, timeout=8000)
     check("Obreros: 4 winners shown, label Electos", daniel.locator(".win-label").inner_text().strip().lower() == "electos")
+    check("other positions get the small reveal: no drum roll, no 3D", daniel.evaluate("document.body.dataset.lastReveal") == "small" and daniel.locator("#reveal").count() == 0 and daniel.locator(".win-big").count() == 0)
     daniel.wait_for_timeout(2200)   # let the entrance animation settle
     shot(daniel, "17b-telefono-obreros-ganadores")
 

@@ -76,6 +76,7 @@
       closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
       roomCode: 'Código de la sala', present: 'Presentes',
       projector: 'Modo pantalla (proyector)', exitProjector: 'Salir de pantalla',
+      revealDrum: 'Y el resultado es', soundOn: '🔊 Sonido', soundOff: '🔇 Sin sonido',
       positions: 'Puestos', pickPosition: 'Toque un puesto para abrirlo: allí están los nombres y el botón para empezar.',
       backToList: 'Puestos', progress: function (d, n) { return 'Puestos listos: ' + d + ' de ' + n; },
       liveNow: 'Votando ahora', openIt: 'Abrir', stLive: 'En vivo', onBallot: 'Nombres en la boleta',
@@ -221,6 +222,7 @@
       closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
       roomCode: 'Room code', present: 'Present',
       projector: 'Projector mode', exitProjector: 'Leave projector mode',
+      revealDrum: 'And the result is', soundOn: '🔊 Sound', soundOff: '🔇 Muted',
       positions: 'Positions', pickPosition: 'Tap a position to open it: the names and the start button are there.',
       backToList: 'Positions', progress: function (d, n) { return 'Positions done: ' + d + ' of ' + n; },
       liveNow: 'Voting now', openIt: 'Open', stLive: 'Live', onBallot: 'Names on the ballot',
@@ -558,7 +560,7 @@
 
   // Members and the church screen: the winner's name only, big and glowing. No vote counts.
   function winnerHtml(w, proj) {
-    var cls = 'winner' + (proj ? ' proj-win' : '');
+    var cls = 'winner' + (proj ? ' proj-win' : '') + (w.state !== 'empty' && w.elected && w.elected.length && isBig(w) ? ' win-big' : '');
     var head = '<img class="win-logo" src="' + LOGO + '" alt="' + esc(cfg.church_name || 'ICP Clermont') + '">' +
       '<span class="listbadge">' + esc(w.lista) + '</span><div class="win-pos">' + esc(posName(w)) + '</div>';
     if (w.state === 'empty') return '<div class="' + cls + ' quiet" role="status">' + head + '<p class="win-tie">' + esc(t().winEmpty) + '</p></div>';
@@ -571,6 +573,184 @@
     if (w.state === 'tie') h += '<div class="win-tie"><b>' + esc(t().winTie) + '</b> · ' + esc(t().winTieBody) +
       '<div class="win-tied">' + w.tied.map(esc).join(' · ') + '</div></div>';
     return h + '</div>';
+  }
+
+  /* ---------------- winner reveal: lights, drum roll, fireworks ---------------- */
+  // Presidente / Presidenta: about 2.7 s of sweeping lights and a drum roll, then the name pops up
+  // in 3D with fireworks around it. Every other position: a short shimmer and one small sparkle.
+  // Only the church screen makes sound, so a room full of phones does not echo. Each winner plays
+  // once per screen, and only while fresh (a phone that opens later sees the card, no replay).
+  var RV = { done: {}, gen: 0 };
+  var AU = { ctx: null, noise: null };
+  function isBig(w) { return /^presiden/i.test(String(w.es || '').trim()); }
+  function calm() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function reveal(w, proj) {
+    if (!w || w.state !== 'done' || !w.elected || !w.elected.length || !w.at) return;
+    var key = w.id + ':' + w.at;
+    if (RV.done[key]) return;
+    RV.done[key] = true;
+    if (serverNow() - w.at > 15000 || calm()) return;
+    var big = isBig(w), card = document.querySelector('.winner');
+    if (!card) return;
+    document.body.setAttribute('data-last-reveal', big ? 'big' : 'small');
+    if (!big) {
+      card.classList.add('win-pop');
+      if (proj) sound('chime');
+      setTimeout(function () { fireworks(false, proj); }, 300);
+      return;
+    }
+    card.classList.add('win-wait');
+    var old = $('reveal'); if (old) old.parentNode.removeChild(old);
+    var ov = document.createElement('div');
+    ov.id = 'reveal'; ov.className = 'reveal' + (proj ? ' proj' : '');
+    ov.innerHTML = '<div class="rv-beam b1"></div><div class="rv-beam b2"></div><div class="rv-beam b3"></div>' +
+      '<div class="rv-core"><img class="rv-logo" src="' + LOGO + '" alt=""><div class="rv-list">' + esc(w.lista) + '</div>' +
+      '<div class="rv-pos">' + esc(posName(w)) + '</div><div class="rv-drum">' + esc(t().revealDrum) +
+      '<span class="rv-dots"><i>.</i><i>.</i><i>.</i></span></div></div><div class="rv-flash"></div>';
+    document.body.appendChild(ov);
+    if (proj) sound('roll');
+    var fired = false;
+    var finish = function () {
+      if (fired) return; fired = true;
+      ov.classList.add('boom');
+      if (proj) sound('boom');
+      var c = document.querySelector('.winner');
+      if (c) { c.classList.remove('win-wait'); c.classList.add('win-pop'); }
+      fireworks(true, proj);
+      setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 700);
+    };
+    ov.addEventListener('click', finish);   // a tap skips the drum roll
+    setTimeout(finish, 2700);
+  }
+  function fireworks(big, proj) {
+    var gen = ++RV.gen;
+    var cv = $('fw');
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'fw'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
+    var ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0;
+    var fit = function () { W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit();
+    var colors = ['#d4a017', '#f2c94c', '#0f538a', '#2f80ed', '#d64545', '#27ae60', '#9b51e0', '#e67e22'];
+    var pick = function () { return colors[Math.floor(Math.random() * colors.length)]; };
+    var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    var parts = [], rockets = [], start = Date.now(), last = start, every = 650;
+    var span = big ? (proj ? 30 * 60000 : 9000) : 900;   // how long new bursts keep coming
+    var spot = function () {
+      var n = document.querySelector('.winner .win-names') || document.querySelector('.winner');
+      if (!n) return null;
+      var r = n.getBoundingClientRect(), a = Math.random() * Math.PI * 2;
+      var rx = r.width / 2 + (big ? 30 + Math.random() * 70 : 10 + Math.random() * 30);
+      var ry = r.height / 2 + (big ? 40 + Math.random() * 80 : 10 + Math.random() * 30);
+      return { x: clamp(r.left + r.width / 2 + Math.cos(a) * rx, 16, W - 16), y: clamp(r.top + r.height / 2 + Math.sin(a) * ry, 16, H - 16) };
+    };
+    var burst = function (x, y, n, speed) {
+      var c1 = pick(), c2 = pick();
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.65);
+        parts.push({ x: x, y: y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: 0.011 + Math.random() * 0.012, c: i % 3 ? c1 : c2, w: big ? (proj ? 3.2 : 2.4) : 1.8 });
+      }
+    };
+    var launch = function () {
+      var p = spot(); if (!p) return;
+      if (big) rockets.push({ x0: p.x + (Math.random() - 0.5) * 50, y0: Math.min(H + 10, p.y + 170), x: p.x, y: p.y, tx: p.x, ty: p.y, t: 0 });
+      else burst(p.x, p.y, 18, 2.1);
+    };
+    launch(); setTimeout(launch, big ? 180 : 260);
+    var frame = function () {
+      if (gen !== RV.gen) return;   // a newer winner took over the canvas
+      var now = Date.now();
+      if (!document.querySelector('.winner') || (now - start > span && !parts.length && !rockets.length)) {
+        ctx.clearRect(0, 0, W, H); if (cv.parentNode) cv.parentNode.removeChild(cv); return;
+      }
+      if (W !== window.innerWidth || H !== window.innerHeight) fit();
+      if (big && now - start < span && now - last > every) { last = now; launch(); if (now - start > 6000) every = 1300; }
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round';
+      rockets = rockets.filter(function (rk) {
+        var px = rk.x0 + (rk.tx - rk.x0) * rk.t, py = rk.y0 + (rk.ty - rk.y0) * rk.t;
+        rk.t = Math.min(1, rk.t + 1 / 20);
+        var x = rk.x0 + (rk.tx - rk.x0) * rk.t, y = rk.y0 + (rk.ty - rk.y0) * rk.t;
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(px, py + 14); ctx.lineTo(x, y); ctx.stroke();
+        if (rk.t >= 1) { burst(rk.tx, rk.ty, proj ? 72 : 46, proj ? 5.4 : 3.6); return false; }
+        return true;
+      });
+      parts = parts.filter(function (p) {
+        p.px = p.x; p.py = p.y;
+        p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.045;
+        p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+        if (p.life <= 0) return false;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.2));
+        ctx.strokeStyle = p.c; ctx.lineWidth = p.w;
+        ctx.beginPath(); ctx.moveTo(p.px - p.vx * 1.5, p.py - p.vy * 1.5); ctx.lineTo(p.x, p.y); ctx.stroke();
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(frame);
+    };
+    (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(frame);
+  }
+  // Sound is made on the spot (no audio files): a snare roll, a cymbal and a low boom, or a soft chime.
+  function soundIsOn() { return store.get('cv.sound') !== 'off'; }
+  function audioCtx() {
+    if (!AU.ctx) {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      try { AU.ctx = new A(); } catch (e) { return null; }
+    }
+    if (AU.ctx.state === 'suspended' && AU.ctx.resume) { try { AU.ctx.resume(); } catch (e) { /* ignore */ } }
+    return AU.ctx;
+  }
+  // Browsers only allow sound after a tap: any tap on the leaders' screen (like "Modo pantalla") unlocks it.
+  document.addEventListener('pointerdown', function () { if (S.screen === 'staff') audioCtx(); }, true);
+  function sound(kind) {
+    var ac = AU.ctx;
+    if (!soundIsOn() || !ac || ac.state !== 'running') return;
+    try {
+      if (!AU.noise) {
+        AU.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        var d = AU.noise.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
+      var t0 = ac.currentTime + 0.02;
+      var env = function (g, t, peak, len) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len); };
+      if (kind === 'roll') {
+        var dur = 2.6, rate = 24, n = Math.floor(dur * rate);
+        for (var k = 0; k < n; k++) {
+          var t = t0 + k / rate + (Math.random() - 0.5) * 0.006, x = k / n;
+          var src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+          src.buffer = AU.noise; bp.type = 'bandpass'; bp.frequency.value = 1500 + Math.random() * 700; bp.Q.value = 0.9;
+          env(g, t, 0.06 + 0.45 * x * x, 0.09);
+          src.connect(bp); bp.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + 0.12);
+        }
+        var o = ac.createOscillator(), og = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = 72;
+        og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.2, t0 + dur); og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+        o.connect(og); og.connect(out); o.start(t0); o.stop(t0 + dur + 0.2);
+      } else if (kind === 'boom') {
+        var cr = ac.createBufferSource(), hp = ac.createBiquadFilter(), cg = ac.createGain();
+        cr.buffer = AU.noise; cr.loop = true; hp.type = 'highpass'; hp.frequency.value = 4500;
+        env(cg, t0, 0.45, 2.2);
+        cr.connect(hp); hp.connect(cg); cg.connect(out); cr.start(t0); cr.stop(t0 + 2.3);
+        var kick = ac.createOscillator(), kg = ac.createGain();
+        kick.frequency.setValueAtTime(140, t0); kick.frequency.exponentialRampToValueAtTime(42, t0 + 0.35);
+        env(kg, t0, 0.9, 0.9);
+        kick.connect(kg); kg.connect(out); kick.start(t0); kick.stop(t0 + 1);
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {   // a bright major chord rising
+          var no = ac.createOscillator(), ng = ac.createGain(), tt = t0 + 0.05 + i * 0.06;
+          no.type = 'triangle'; no.frequency.value = f; env(ng, tt, 0.12, 1.6);
+          no.connect(ng); ng.connect(out); no.start(tt); no.stop(tt + 1.7);
+        });
+      } else {
+        [[1318.5, 0], [1975.5, 0.13]].forEach(function (nt) {
+          var co = ac.createOscillator(), cg2 = ac.createGain(), tc = t0 + nt[1];
+          co.type = 'sine'; co.frequency.value = nt[0]; env(cg2, tc, 0.14, 1.1);
+          co.connect(cg2); cg2.connect(out); co.start(tc); co.stop(tc + 1.2);
+        });
+      }
+    } catch (e) { /* sound is a nice-to-have; never break the screen */ }
   }
 
   function roundResultHtml(res, noTitle) {
@@ -868,7 +1048,8 @@
         '<div class="muted" style="font-size:18px;margin-top:6px">' + esc(t().noOpen) + '</div>';
       if (r && r.status !== 'open') h += '<p class="muted" style="font-size:22px;margin-top:16px">' + esc(t().closedRound(r.lista + ' · ' + posName(r))) + '</p>';
     }
-    return h + '</div><button class="mini proj-exit noprint" data-action="exitProjector">' + esc(t().exitProjector) + '</button>';
+    return h + '</div><button class="mini proj-sound noprint" data-action="sound">' + esc(soundIsOn() ? t().soundOn : t().soundOff) + '</button>' +
+      '<button class="mini proj-exit noprint" data-action="exitProjector">' + esc(t().exitProjector) + '</button>';
   }
 
   /* ================================================================ */
@@ -896,7 +1077,7 @@
       $('signForm').addEventListener('submit', function (e) { e.preventDefault(); voterSignIn(); });
       if (S.flash) { setMsg(S.flash); S.flash = null; }
     },
-    wait: function () { tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); },
+    wait: function () { tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false); },
     nominate: function () {
       $('propForm').addEventListener('submit', function (e) { e.preventDefault(); sendNomination(); });
       timers.tick = setInterval(function () { if (tickCountdown() <= 0) { decideVoter(); } }, 250);
@@ -917,6 +1098,7 @@
       if (S.flash) { setMsg(S.flash); S.flash = null; }
     },
     staff: function () {
+      if (S.staff.projector) reveal(S.live && S.live.show, true);
       if (S.staff.flash) { setMsg(S.staff.flash.text, S.staff.flash.kind); S.staff.flash = null; }
       var an = $('addName');
       if (an) an.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('[data-action=addCand]').click(); } });
@@ -1346,6 +1528,7 @@
         break;
       case 'projector': st.projector = true; st.projLast = 0; go('staff'); projectorPoll(); break;
       case 'exitProjector': st.projector = false; go('staff'); loadStaffLive(); break;
+      case 'sound': store.set('cv.sound', soundIsOn() ? 'off' : 'on'); el.textContent = soundIsOn() ? t().soundOn : t().soundOff; if (soundIsOn()) { audioCtx(); sound('chime'); } break;
       case 'openMeeting':
         confirmBox(t().openMeetingQ, t().openMeetingBody, t().openMeeting).then(function (y) { if (y) act('staffOpenMeeting', [], null, loadStaffLive); });
         break;

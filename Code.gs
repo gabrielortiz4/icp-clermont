@@ -1367,7 +1367,8 @@ function winnerCard_(result) {
   return {
     id: result.id, posKey: result.posKey, lista: result.lista, es: result.es, en: result.en, who: result.who,
     seats: result.seats, elected: t.carry, tied: t.tied,
-    state: t.tied.length ? 'tie' : (result.voters ? 'done' : 'empty')
+    state: t.tied.length ? 'tie' : (result.voters ? 'done' : 'empty'),
+    at: Date.now()   // when it went up: screens play the reveal once, only while it is fresh
   };
 }
 
