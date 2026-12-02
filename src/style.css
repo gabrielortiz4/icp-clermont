@@ -316,4 +316,32 @@ body.projector .top{display:none}
 @keyframes nameUp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .proj-sound{position:fixed;left:10px;bottom:10px;opacity:.5}
 @media (prefers-reduced-motion:reduce){.win-big .win-name{animation:none}.reveal{display:none}}
+
+/* Present list, manual result, election minutes (acta) */
+.present-card .member .small{display:inline-block;margin-top:2px}
+.manual summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.manual-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:18px}
+.manual-row input{width:22px;height:22px}
+.acta{background:#fff;color:#111;border-radius:12px;padding:28px 26px;font-size:14px;line-height:1.4;box-shadow:var(--shadow)}
+.acta-head{display:flex;align-items:center;gap:16px;border-bottom:2px solid #c9a23f;padding-bottom:12px;margin-bottom:12px}
+.acta-logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
+.acta-church{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#555;font-weight:700}
+.acta h1{font-size:24px;color:#111;margin:2px 0}
+.acta-meta{border-collapse:collapse;margin:6px 0 10px}
+.acta-meta td{padding:3px 14px 3px 0}
+.acta-meta td:first-child{color:#555}
+.acta-list{font-size:17px;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid #ccc;color:#111}
+.acta-pos{margin:0 0 10px;break-inside:avoid}
+.acta-pos-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.acta-t{border-collapse:collapse;width:100%;margin:4px 0}
+.acta-t th,.acta-t td{border:1px solid #ccc;padding:4px 8px;text-align:left}
+.acta-t th{background:#f4efe2}
+.acta-t td:nth-child(2),.acta-t td:nth-child(3),.acta-t th:nth-child(2),.acta-t th:nth-child(3){text-align:right;width:70px}
+.acta-t tr.win-row td{font-weight:700;background:#fbf6e6}
+.acta-note{color:#555;font-size:12px}
+.acta-signs{display:grid;grid-template-columns:1fr 1fr;gap:34px 30px;margin-top:40px}
+.acta-line{border-bottom:1px solid #111;height:34px;margin-bottom:4px}
+.acta-sign{font-size:13px;color:#333}
+.acta-foot{margin-top:24px;font-size:11px;color:#777}
+@media print{body{background:#fff}#app{max-width:none;padding:0}.acta{box-shadow:none;border-radius:0;padding:0}.staff-out{display:none}}
 </style>

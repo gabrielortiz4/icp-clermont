@@ -324,6 +324,34 @@ body.projector .top{display:none}
 @keyframes nameUp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .proj-sound{position:fixed;left:10px;bottom:10px;opacity:.5}
 @media (prefers-reduced-motion:reduce){.win-big .win-name{animation:none}.reveal{display:none}}
+
+/* Present list, manual result, election minutes (acta) */
+.present-card .member .small{display:inline-block;margin-top:2px}
+.manual summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.manual-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:18px}
+.manual-row input{width:22px;height:22px}
+.acta{background:#fff;color:#111;border-radius:12px;padding:28px 26px;font-size:14px;line-height:1.4;box-shadow:var(--shadow)}
+.acta-head{display:flex;align-items:center;gap:16px;border-bottom:2px solid #c9a23f;padding-bottom:12px;margin-bottom:12px}
+.acta-logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
+.acta-church{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#555;font-weight:700}
+.acta h1{font-size:24px;color:#111;margin:2px 0}
+.acta-meta{border-collapse:collapse;margin:6px 0 10px}
+.acta-meta td{padding:3px 14px 3px 0}
+.acta-meta td:first-child{color:#555}
+.acta-list{font-size:17px;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid #ccc;color:#111}
+.acta-pos{margin:0 0 10px;break-inside:avoid}
+.acta-pos-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.acta-t{border-collapse:collapse;width:100%;margin:4px 0}
+.acta-t th,.acta-t td{border:1px solid #ccc;padding:4px 8px;text-align:left}
+.acta-t th{background:#f4efe2}
+.acta-t td:nth-child(2),.acta-t td:nth-child(3),.acta-t th:nth-child(2),.acta-t th:nth-child(3){text-align:right;width:70px}
+.acta-t tr.win-row td{font-weight:700;background:#fbf6e6}
+.acta-note{color:#555;font-size:12px}
+.acta-signs{display:grid;grid-template-columns:1fr 1fr;gap:34px 30px;margin-top:40px}
+.acta-line{border-bottom:1px solid #111;height:34px;margin-bottom:4px}
+.acta-sign{font-size:13px;color:#333}
+.acta-foot{margin-top:24px;font-size:11px;color:#777}
+@media print{body{background:#fff}#app{max-width:none;padding:0}.acta{box-shadow:none;border-radius:0;padding:0}.staff-out{display:none}}
 </style>
 </head>
 <body>
@@ -384,6 +412,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       regSubmit: 'Enviar mi registro', sending: 'Enviando…',
       regDoneTitle: '¡Gracias! Recibimos su registro.',
       regDoneBody: 'La secretaría lo revisará. Cuando esté aprobado(a), podrá votar el día de la elección.',
+      regDoneApproved: 'Su nombre está en la lista de miembros, así que ya está aprobado(a). Podrá votar el día de la elección.',
+      onList: '✓ En la lista de miembros', notOnList: '✗ No está en la lista', listAmbiguous: '? Parecido a varios nombres', listUsed: 'Ese nombre ya tiene registro',
+      approveListed: function (n) { return 'Aprobar los que están en la lista (' + n + ')'; }, approvedListed: function (n) { return n + ' aprobados.'; },
       lookTitle: 'Actualizar mis datos', lookHelp: 'Escriba su nombre y los últimos 4 dígitos de su teléfono como los registró.',
       fDigits: 'Últimos 4 dígitos de su teléfono', cont: 'Continuar', checking: 'Verificando…',
       updSubmit: 'Guardar cambios', updDoneTitle: 'Sus datos fueron guardados.',
@@ -402,7 +433,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       propTitle: 'Proponga un nombre', propHelp: 'Escriba el nombre completo de la persona que usted propone para este puesto.',
       propPh: 'Ej.: Hno. Juan Pérez', propBtn: 'Proponer', propChange: 'Cambiar mi propuesta',
       propSent: '✓ ¡Gracias! Su propuesta fue recibida.', propFix: 'Puede cambiarla hasta que se acabe el tiempo.',
-      propClosedTitle: 'Nombres propuestos', propClosedBody: 'El pastor le preguntará a cada persona si acepta.', propNone: 'Nadie propuso nombres.',
+      propClosedTitle: 'Candidatos para este puesto', propClosedBody: 'Los líderes están confirmando los nombres propuestos.', propNone: 'Los líderes están confirmando los nombres…',
       propOpen: 'Propuestas abiertas', propOnScreen: 'Escriba un nombre en su teléfono',
       sendVote: 'Enviar mi voto', voteSent: '✓ ¡Gracias por votar! Su voto fue recibido.',
       voteFix: '¿Se equivocó? Toque otro nombre y luego "Cambiar mi voto" antes de que se acabe el tiempo.',
@@ -428,6 +459,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       openMeeting: 'Abrir la reunión de votación', openMeetingQ: '¿Abrir la reunión de votación?',
       openMeetingBody: 'Se crea un código de sala nuevo. Muéstrelo en la pantalla para que los presentes puedan entrar.',
       waitMeeting: 'El Pastor o el Director abre la reunión de votación.',
+      newCode: 'Nuevo código', newCodeQ: '¿Cambiar el código de la sala?', newCodeBody: 'Los que ya entraron siguen dentro. Los que entren ahora necesitan el código nuevo.',
+      presentOpen: 'Ver quién entró', presentClose: 'Ocultar la lista', presentNone: 'Nadie ha entrado todavía.',
+      signedTimes: function (n) { return 'Entró ' + n + ' veces'; }, kick: 'Sacar', kickQ: function (n) { return '¿Sacar a ' + n + '?'; },
+      kickBody: 'Su teléfono sale de la votación y no podrá entrar de nuevo hasta que un líder lo permita.', kickedTitle: 'Sacados', allow: 'Permitir de nuevo',
+      actaBtn: 'Imprimir acta de elección', actaTitle: 'Acta de elección', actaOpened: 'Apertura', actaClosed: 'Cierre', actaStillOpen: 'Reunión abierta',
+      actaPresent: 'Presentes', actaVoters: function (n) { return 'Votantes: ' + n; }, actaRounds: function (n) { return n + ' votaciones; cuenta la última'; },
+      actaTie: 'Desempate', actaManual: function (w) { return 'Registrado a mano por ' + w; }, actaNotVoted: 'No se votó', actaCand: 'Candidato(a)', actaVotesH: 'Votos',
+      actaSign: 'Firma', actaGenerated: 'Generado', actaElected: 'Electo(a)',
+      manualTitle: 'Registrar resultado a mano', manualHelp: 'Solo si falla el internet y votaron a mano. Marque quién ganó.', manualSave: 'Guardar resultado',
+      manualQ: '¿Guardar este resultado?', manualBody: function (n) { return n + ' quedará como ganador(a) de este puesto.'; }, manualPick: 'Marque al menos un nombre.',
+      manualBy: function (w) { return 'Registrado a mano por ' + w + '.'; },
       closeMeeting: 'Cerrar la reunión', closeMeetingQ: '¿Cerrar la reunión de votación?',
       closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
       roomCode: 'Código de la sala', present: 'Presentes',
@@ -490,6 +532,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pendingApproval: 'Su registro todavía no ha sido aprobado. Hable con la secretaría.',
         incompleteRecord: 'A su registro le falta Hombre o Mujer, o el teléfono. Hable con la secretaría.',
         groupMismatch: 'Ese grupo no coincide con su registro. Escoja el correcto o hable con un líder.',
+        removed: 'Un líder quitó su entrada a la votación. Hable con un líder.', meetingOpen: 'Durante la reunión no se pueden cambiar datos. Si necesita ayuda, hable con un líder.',
         badRoomCode: 'Ese no es el código de la sala. Mire la pantalla de la iglesia.',
         alreadyRegistered: 'Ya hay un registro con ese nombre y teléfono. Use "Actualizar mis datos".',
         registrationClosed: 'El registro está cerrado por ahora.',
@@ -532,6 +575,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       fRunPick: 'Choose Man or Woman first to see the positions.',
       regSubmit: 'Send my registration', sending: 'Sending…',
       regDoneTitle: 'Thank you! We received your registration.',
+      regDoneApproved: 'Your name is on the member list, so you are already approved. You can vote on election day.',
+      onList: '✓ On the member list', notOnList: '✗ Not on the list', listAmbiguous: '? Similar to several names', listUsed: 'That name is already registered',
+      approveListed: function (n) { return 'Approve everyone on the list (' + n + ')'; }, approvedListed: function (n) { return n + ' approved.'; },
       regDoneBody: 'The secretary will review it. Once you are approved, you can vote on election day.',
       lookTitle: 'Update my information', lookHelp: 'Type your name and the last 4 digits of your phone as you registered them.',
       fDigits: 'Last 4 digits of your phone', cont: 'Continue', checking: 'Checking…',
@@ -550,7 +596,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       propTitle: 'Propose a name', propHelp: 'Type the full name of the person you propose for this position.',
       propPh: 'E.g.: Bro. Juan Pérez', propBtn: 'Propose', propChange: 'Change my proposal',
       propSent: '✓ Thank you! Your proposal was received.', propFix: 'You can change it until time runs out.',
-      propClosedTitle: 'Proposed names', propClosedBody: 'The pastor will ask each person if they accept.', propNone: 'No one proposed a name.',
+      propClosedTitle: 'Candidates for this position', propClosedBody: 'The leaders are confirming the proposed names.', propNone: 'The leaders are confirming the names…',
       propOpen: 'Proposals open', propOnScreen: 'Type a name on your phone',
       sendVote: 'Send my vote', voteSent: '✓ Thank you for voting! Your vote was received.',
       voteFix: 'Wrong name? Tap another name, then "Change my vote" before time runs out.',
@@ -574,6 +620,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       openMeeting: 'Open the voting meeting', openMeetingQ: 'Open the voting meeting?',
       openMeetingBody: 'A new room code is created. Show it on the screen so the people present can sign in.',
       waitMeeting: 'The Pastor or the Director opens the voting meeting.',
+      newCode: 'New code', newCodeQ: 'Change the room code?', newCodeBody: 'People already inside stay inside. Anyone signing in now needs the new code.',
+      presentOpen: 'See who signed in', presentClose: 'Hide the list', presentNone: 'Nobody has signed in yet.',
+      signedTimes: function (n) { return 'Signed in ' + n + ' times'; }, kick: 'Remove', kickQ: function (n) { return 'Remove ' + n + '?'; },
+      kickBody: 'Their phone leaves the voting and cannot sign in again until a leader allows it.', kickedTitle: 'Removed', allow: 'Allow again',
+      actaBtn: 'Print the election minutes', actaTitle: 'Election minutes', actaOpened: 'Opened', actaClosed: 'Closed', actaStillOpen: 'Meeting still open',
+      actaPresent: 'Present', actaVoters: function (n) { return 'Voters: ' + n; }, actaRounds: function (n) { return n + ' votes; the last one counts'; },
+      actaTie: 'Tie-break', actaManual: function (w) { return 'Recorded by hand by ' + w; }, actaNotVoted: 'Not voted', actaCand: 'Candidate', actaVotesH: 'Votes',
+      actaSign: 'Signature', actaGenerated: 'Generated', actaElected: 'Elected',
+      manualTitle: 'Record a result by hand', manualHelp: 'Only if the internet fails and you voted by hand. Mark who won.', manualSave: 'Save result',
+      manualQ: 'Save this result?', manualBody: function (n) { return n + ' will be recorded as the winner of this position.'; }, manualPick: 'Mark at least one name.',
+      manualBy: function (w) { return 'Recorded by hand by ' + w + '.'; },
       closeMeeting: 'Close the meeting', closeMeetingQ: 'Close the voting meeting?',
       closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
       roomCode: 'Room code', present: 'Present',
@@ -634,6 +691,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pendingApproval: 'Your registration hasn’t been approved yet. Please talk to the secretary.',
         incompleteRecord: 'Your record is missing Hombre/Mujer or a phone. Please talk to the secretary.',
         groupMismatch: 'That group doesn’t match your registration. Choose the right one or see a leader.',
+        removed: 'A leader removed your sign-in. Please see a leader.', meetingOpen: 'Details can’t be changed during the meeting. If you need help, see a leader.',
         badRoomCode: 'That isn’t the room code. Look at the church screen.',
         alreadyRegistered: 'Someone is already registered with that name and phone. Use “Update my information”.',
         registrationClosed: 'Registration is closed for now.',
@@ -792,7 +850,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     regDone: function () {
       var r = S.reg.result || {};
       var title = r.update ? t().updDoneTitle : t().regDoneTitle;
-      var body = r.update ? (r.needsApproval ? t().updPending : t().updOk) : t().regDoneBody;
+      var body = r.update ? (r.needsApproval ? t().updPending : t().updOk) : (r.approved ? t().regDoneApproved : t().regDoneBody);
       return '<div class="card center"><div class="big-check" aria-hidden="true">✓</div><h2>' + esc(title) + '</h2><p class="muted">' + esc(body) + '</p>' +
         '<button class="btn secondary" data-action="regHome">' + esc(t().done) + '</button></div>';
     },
@@ -1110,6 +1168,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function roundResultHtml(res, noTitle) {
+    if (res.manual) {
+      return (noTitle ? '' : '<span class="listbadge">' + esc(res.lista) + '</span><h3>' + esc(posName(res)) + '</h3>') +
+        '<p class="small muted">' + esc(t().manualBy(res.by || '')) + '</p>' + res.rows.map(function (row) {
+          return '<div class="res-row lead"><div class="res-top"><span class="nm">' + esc(row.name) + ' <span class="badge b-ok">' + esc(t().elected) + '</span></span></div></div>';
+        }).join('');
+    }
     var h = noTitle ? '<p class="muted small">' + esc(t().voters(res.voters)) + '</p>' :
       '<span class="listbadge">' + esc(res.lista) + '</span><h3>' + esc(posName(res)) + ' <span class="muted small">· ' + esc(t().voters(res.voters)) + '</span></h3>';
     if (res.carry && res.carry.length) h += '<p class="small">' + esc(t().elected) + ': <b>' + res.carry.map(esc).join(', ') + '</b></p>';
@@ -1139,7 +1203,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (p.lista !== lastList) { L.push('', p.lista.toUpperCase()); lastList = p.lista; }
       var st = p.state === 'done' ? p.elected.join(', ') : p.state === 'tie' ? t().tieNeeds + ' (' + p.tied.join(', ') + ')' : p.state === 'empty' ? t().noVotes : t().pending;
       L.push(posName(p) + ': ' + st);
-      if (p.last) p.last.rows.forEach(function (r) { L.push('   ' + r.name + ' ' + r.votes); });
+      if (p.last && p.last.manual) L.push('   ' + t().manualBy(p.last.by || ''));
+      else if (p.last) p.last.rows.forEach(function (r) { L.push('   ' + r.name + ' ' + r.votes); });
     });
     return L.join('\n');
   }
@@ -1163,6 +1228,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function roleName(r) { return { director: t().roleDirector, pastor: t().rolePastor, secretary: t().roleSecretary, treasurer: t().roleTreasurer }[r] || r; }
   function staffHtml() {
     var st = S.staff;
+    if (st.acta && st.data) return '<div class="noprint row" style="margin-bottom:12px"><button class="btn secondary" data-action="actaBack">‹ ' + esc(t().back) + '</button>' +
+      '<button class="btn primary" data-action="actaPrint">' + esc(t().print) + '</button></div>' + actaHtml();
     var tabs = [['live', t().tLive], ['members', t().tMembers], ['results', t().tResults]];
     var h = '<div style="margin-bottom:12px">' +
       '<b>' + esc(t().staffTitle) + '</b> <span class="badge b-mut">' + esc(roleName(st.role)) + '</span></div>' +
@@ -1188,12 +1255,45 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="hint" style="margin:0">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div></div>' +
         '<div style="text-align:right"><div class="hint" style="margin:0">' + esc(t().present) + '</div><div style="font-size:28px;font-weight:800" id="presTotal">' + d.present.total + '</div>' +
         '<div class="small muted" id="presSplit">' + presentSplit(d.present) + '</div></div></div>' +
-        '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button></div>';
+        '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button>' +
+        '<div class="row" style="margin-top:8px"><button class="btn secondary" data-action="present">' + esc(st.presentOpen ? t().presentClose : t().presentOpen) + '</button>' +
+        (can('meeting') ? '<button class="btn secondary" data-action="newCode">' + esc(t().newCode) + '</button>' : '') + '</div></div>';
+      if (st.presentOpen) h += presentHtml();
     }
     if (r && r.status === 'open') h += liveBannerHtml(r);
     h += positionsHtml(r);
     if (m && m.open && can('meeting')) h += '<div class="card"><button class="btn secondary" data-action="closeMeeting">' + esc(t().closeMeeting) + '</button></div>';
     return h;
+  }
+  function presentHtml() {
+    var pr = S.staff.present, h = '<div class="card present-card"><h3>' + esc(t().present) + '</h3>';
+    if (!pr) return h + spinner() + '</div>';
+    if (!pr.present.length) h += '<p class="muted">' + esc(t().presentNone) + '</p>';
+    [['men', t().men], ['women', t().women], ['youth', t().youth]].forEach(function (g) {
+      var list = pr.present.filter(function (x) { return x.group === g[0]; });
+      if (!list.length) return;
+      h += '<div class="grouphead">' + esc(g[1]) + ' · ' + list.length + '</div>';
+      list.forEach(function (x) {
+        h += '<div class="member"><div><div class="nm">' + esc(x.name) + '</div><span class="small muted">' + esc(x.at) + '</span>' +
+          (x.n > 1 ? ' <span class="badge b-warn">' + esc(t().signedTimes(x.n)) + '</span>' : '') + '</div>' +
+          (can('members') ? '<button class="mini" data-action="kick" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '">' + esc(t().kick) + '</button>' : '') + '</div>';
+      });
+    });
+    if (pr.kicked.length) {
+      h += '<div class="grouphead">' + esc(t().kickedTitle) + '</div>' + pr.kicked.map(function (x) {
+        return '<div class="member"><div class="nm" style="text-decoration:line-through;opacity:.7">' + esc(x.name) + '</div>' +
+          (can('members') ? '<button class="mini" data-action="allow" data-id="' + esc(x.id) + '">' + esc(t().allow) + '</button>' : '') + '</div>';
+      }).join('');
+    }
+    return h + '</div>';
+  }
+  function loadPresent() {
+    var st = S.staff;
+    return call('staffPresent', st.token).then(function (res) {
+      if (!res.ok || S.screen !== 'staff') return;
+      st.present = res;
+      if (st.tab === 'live' && !st.pos && st.presentOpen && !(document.activeElement && /^(addName|resetWord)$/.test(document.activeElement.id))) { stopTimers(); render(); }
+    });
   }
   function presentSplit(p) { return esc(t().men) + ' ' + p.men + ' · ' + esc(t().women) + ' ' + p.women + ' · ' + esc(t().youth) + ' ' + p.youth; }
   function summaryFor(key) {
@@ -1275,7 +1375,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (p.state !== 'tie' && nx) h += '<button class="btn primary big" data-action="openPos" data-key="' + esc(nx.key) + '">' + esc(t().nextPosBtn(posName(nx) + ' · ' + nx.lista)) + ' →</button>';
       h += '</div>';
     }
-    return h + candidatesCardHtml(p, running);
+    h += candidatesCardHtml(p, running);
+    if (can('meeting') && !running && st.cands) {
+      var act = st.cands.filter(function (c) { return c.state === 'active'; });
+      if (act.length) {
+        h += '<div class="card"><details class="manual"><summary>' + esc(t().manualTitle) + '</summary><p class="small muted" style="margin-top:8px">' + esc(t().manualHelp) + '</p>' +
+          act.map(function (c) { return '<label class="manual-row"><input type="checkbox" class="manual-pick" value="' + esc(c.name) + '"> ' + esc(c.name) + '</label>'; }).join('') +
+          '<button class="btn secondary" data-action="manualSave" data-key="' + esc(p.key) + '" style="margin-top:10px">' + esc(t().manualSave) + '</button></details></div>';
+      }
+    }
+    return h;
   }
 
   function candidatesCardHtml(p, roundRunning) {
@@ -1303,7 +1412,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         textInput('addName', '', t().addNamePh, 'text', ' autocapitalize="words"') + '<button class="mini solid" data-action="addCand">' + esc(t().add) + '</button></div></div>';
     }
     if (can('rounds')) {
-      var secs = cfg.seconds_per_position || 15, open = m && m.open, redo = p.state === 'done';
+      var secs = cfg.seconds_per_position || 30, open = m && m.open, redo = p.state === 'done';
       h += '<button class="btn secondary big propbtn" data-action="openProps" data-key="' + esc(p.key) + '"' + (!open || roundRunning ? ' disabled' : '') + '>' + esc(t().openProps(cfg.seconds_for_proposals || 30)) + '</button>';
       var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : !active.length ? t().whyCands : '';
       h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
@@ -1319,7 +1428,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div id="found" style="margin-top:8px">' + foundHtml(st.found) + '</div>' +
       (can('members') ? '<button class="btn secondary" data-action="newMember" style="margin-top:10px">' + esc(t().addMember) + '</button>' : '') + '</div>';
     h += '<div class="card"><h3>' + esc(t().pendingTitle) + '</h3>' + (ov ? '<p class="hint">' + esc(t().counts(ov.counts)) + '</p>' : '') +
-      (st.pending ? (st.pending.length ? foundHtml(st.pending) : '<p class="muted">' + esc(t().noPending) + '</p>') : spinner()) + '</div>';
+      (st.pending ? (st.pending.length ? foundHtml(st.pending) : '<p class="muted">' + esc(t().noPending) + '</p>') : spinner());
+    var listed = (st.pending || []).filter(function (m) { return m.list === 'match'; }).length;
+    if (listed && can('members')) h += '<button class="btn primary" data-action="approveListed" style="margin-top:10px">' + esc(t().approveListed(listed)) + '</button>';
+    h += '</div>';
     if (ov && ov.locked.length) {
       h += '<div class="card"><h3>' + esc(t().lockedTitle) + '</h3><p class="hint">' + esc(t().lockedHelp) + '</p>' + ov.locked.map(function (m) {
         return '<div class="member"><span class="nm">' + esc(m.name) + '</span><button class="mini solid" data-action="unlock" data-id="' + esc(m.id) + '">' + esc(t().unlock) + '</button></div>';
@@ -1339,7 +1451,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return list.map(function (m) {
       var b = '<span class="badge ' + (m.status === 'approved' ? 'b-ok' : m.status === 'pending' ? 'b-warn' : 'b-mut') + '">' + esc(t()['s' + m.status.charAt(0).toUpperCase() + m.status.slice(1)]) + '</span>' +
         '<span class="badge b-mut">' + esc(groupLabel(groupOf(m.gender, m.youth)) || '?') + '</span>' +
-        (m.present ? '<span class="badge b-ok">' + esc(t().sPresent) + '</span>' : '') + (m.locked ? '<span class="badge b-bad">' + esc(t().sLocked) + '</span>' : '');
+        (m.present ? '<span class="badge b-ok">' + esc(t().sPresent) + '</span>' : '') + (m.locked ? '<span class="badge b-bad">' + esc(t().sLocked) + '</span>' : '') +
+        (m.list && m.list !== 'nolist' ? '<span class="badge ' + (m.list === 'match' ? 'b-ok' : 'b-warn') + '">' + esc({ match: t().onList, nomatch: t().notOnList, ambiguous: t().listAmbiguous, used: t().listUsed }[m.list] || '') + '</span>' : '');
       var a = '';
       if (can('members') && m.status !== 'approved') a += '<button class="mini solid" data-action="setStatus" data-id="' + esc(m.id) + '" data-status="approved">' + esc(t().approve) + '</button> ';
       if (can('members') && m.status !== 'inactive') a += '<button class="mini" data-action="setStatus" data-id="' + esc(m.id) + '" data-status="inactive">' + esc(t().deactivate) + '</button> ';
@@ -1372,7 +1485,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function resultsTabHtml() {
     var d = S.staff.data;
-    var h = '<div class="card">' + summaryHtml(d.summary) + '<button class="btn secondary" data-action="copy" style="margin-top:12px">' + esc(t().copy) + '</button><div id="copyBox"></div></div>';
+    var h = '<div class="card">' + summaryHtml(d.summary) + '<button class="btn secondary" data-action="copy" style="margin-top:12px">' + esc(t().copy) + '</button><div id="copyBox"></div>' +
+      '<button class="btn primary" data-action="acta" style="margin-top:10px">' + esc(t().actaBtn) + '</button></div>';
     if (can('final')) {
       var pub = S.staff.ov && S.staff.ov.finalPublic;
       h += '<div class="card">' + (pub ? '<div class="msg ok">' + esc(t().published) + '</div>' : '') +
@@ -1381,6 +1495,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="field"><input type="text" id="resetWord" autocomplete="off" autocapitalize="characters"></div>' +
         '<button class="btn danger" data-action="reset">' + esc(t().resetBtn) + '</button></details></div>';
     }
+    return h;
+  }
+
+  function actaHtml() {
+    var d = S.staff.data, m = d.meeting || {}, pr = d.present || { total: 0, men: 0, women: 0, youth: 0 };
+    var h = '<div class="acta"><div class="acta-head"><img class="acta-logo" src="' + LOGO + '" alt=""><div><div class="acta-church">' + esc(cfg.church_name || '') + '</div>' +
+      '<h1>' + esc(t().actaTitle) + '</h1><div>' + esc(S.lang === 'en' ? cfg.title_en : cfg.title_es) + '</div></div></div>' +
+      '<table class="acta-meta"><tr><td>' + esc(t().actaOpened) + '</td><td>' + esc(m.openedAt || '–') + '</td></tr>' +
+      '<tr><td>' + esc(t().actaClosed) + '</td><td>' + esc(m.closedAt || (m.open ? t().actaStillOpen : '–')) + '</td></tr>' +
+      '<tr><td>' + esc(t().actaPresent) + '</td><td>' + pr.total + ' (' + presentSplit(pr) + ')</td></tr></table>';
+    var lastList = '';
+    d.summary.forEach(function (p) {
+      if (p.lista !== lastList) { h += '<h2 class="acta-list">' + esc(p.lista) + '</h2>'; lastList = p.lista; }
+      var st = p.state === 'done' ? t().actaElected + ': ' + (p.elected.length ? p.elected.join(', ') : '–') :
+        p.state === 'tie' ? t().tieNeeds + ': ' + p.tied.join(', ') : p.state === 'empty' ? t().noVotes : t().actaNotVoted;
+      h += '<div class="acta-pos"><div class="acta-pos-h"><b>' + esc(posName(p)) + '</b><span>' + esc(st) + '</span></div>';
+      var L = p.last;
+      if (L && L.manual) h += '<div class="acta-note">' + esc(t().actaManual(L.by || '')) + '</div>';
+      else if (L) {
+        h += '<table class="acta-t"><tr><th>' + esc(t().actaCand) + '</th><th>' + esc(t().actaVotesH) + '</th><th>%</th></tr>' +
+          L.rows.map(function (r) { return '<tr' + (r.mark === 'top' ? ' class="win-row"' : '') + '><td>' + esc(r.name) + '</td><td>' + r.votes + '</td><td>' + r.pct + '%</td></tr>'; }).join('') + '</table>' +
+          '<div class="acta-note">' + esc(t().actaVoters(L.voters)) + (L.tieOf ? ' · ' + esc(t().actaTie) : '') + (p.rounds > 1 ? ' · ' + esc(t().actaRounds(p.rounds)) : '') + '</div>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="acta-signs">' + [t().rolePastor, t().roleDirector, t().roleSecretary, t().roleTreasurer].map(function (r) {
+      return '<div class="acta-sign"><div class="acta-line"></div>' + esc(r) + ' · ' + esc(t().actaSign) + '</div>';
+    }).join('') + '</div><div class="acta-foot">' + esc(t().actaGenerated) + ' ' + esc(new Date().toLocaleString(S.lang === 'en' ? 'en-US' : 'es-US')) + '</div></div>';
     return h;
   }
 
@@ -1511,7 +1653,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     p.then(function (res) {
       busyBtn('regBtn');
       if (!res.ok) { if (res.code === 'sessionExpired') { S.flash = errText(res.code); return go('regLookup'); } return setMsg(errText(res.code)); }
-      S.reg.result = { update: update, needsApproval: !!res.needsApproval };
+      S.reg.result = { update: update, needsApproval: !!res.needsApproval, approved: !!res.approved };
       S.reg.form = { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] };
       S.reg.token = null; S.sign = { name: '', digits: '', group: '', room: '' };
       go('regDone');
@@ -1549,10 +1691,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!S.voter) return startVote();
     var live = S.live;
     if (!live || live.meetingId !== S.voter.meetingId) { forgetVoter(); return startVote(); }
+    var myId = String(S.voter.token || '').split('.')[1];
+    if (live.kicked && myId && live.kicked.indexOf(myId) >= 0) { forgetVoter(); S.flash = t().err.removed; return startVote(); }
     var r = live.round;
     var screen = 'wait';
     if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = r.kind === 'nominate' ? 'nominate' : 'round';
-    var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open;
+    var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open + '|' + (live.nominees ? live.nominees.join(',') : '');
     var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
     if (screen === S.screen && sig === S.sig) { schedulePoll(nextPoll); return; }
     if ((screen === 'round' || screen === 'nominate') && S.screen === screen && S.curRound === r.id) {
@@ -1609,8 +1753,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (S.screen === 'nominate') { stopTimers(); render(); }
           return;
         }
-        if ((res.code === 'network' || res.code === 'busy') && attempt < 3 && serverNow() < r.endsAt + 2500) return new Promise(function (ok) { setTimeout(ok, 700); }).then(once);
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt + 4000) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
         busyBtn('propBtn');
+        if (res.code === 'removed') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         setMsg(errText(res.code));
       });
@@ -1639,8 +1784,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (S.screen === 'round') { stopTimers(); render(); }
           return;
         }
-        if ((res.code === 'network' || res.code === 'busy') && attempt < 3 && serverNow() < r.endsAt + 2500) return new Promise(function (ok) { setTimeout(ok, 700); }).then(once);
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt + 4000) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
         busyBtn('voteBtn');
+        if (res.code === 'removed') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         setMsg(errText(res.code));
       });
@@ -1694,7 +1840,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var d = S.staff.data;
     if (!d) return '';
     var r = d.live && d.live.round;
-    return [S.staff.tab, d.meeting && d.meeting.open, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
+    return [S.staff.tab, d.meeting && d.meeting.open, d.meeting && d.meeting.code, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
       JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1].join('|');
   }
 
@@ -1713,6 +1859,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var vr = $('votesRecv'); if (vr) vr.textContent = res.votesReceived;
         var pt = $('presTotal'); if (pt) { pt.textContent = res.present.total; $('presSplit').innerHTML = presentSplit(res.present); }
       }
+      if (S.staff.presentOpen && S.staff.present && S.staff.present.present.length !== res.present.total) loadPresent();
       scheduleStaff();
       refreshCands();   // proposed names arrive when time is up, and other leaders may answer them
     });
@@ -1729,6 +1876,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         S.offset = res.now - Date.now();
         var before = projSig();
         if (needFull) { S.staff.data = res; S.staff.projLast = now; }
+        else if (res.live && (res.live.codeAt || 0) !== (((S.staff.data || {}).live || {}).codeAt || 0)) S.staff.projLast = 0;   // new room code: fetch it on the next poll
         S.live = res.live;
         if (projSig() !== before) { stopTimers(); render(); return; }   // redraw only when what is on screen changed
       } else if (res.code === 'staffExpired') return staffExpired();
@@ -1738,13 +1886,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function projSig() {
     var l = S.live || {}, r = l.round, m = (S.staff.data || {}).meeting;
-    return (r ? r.id + r.status + r.endsAt : '') + '|' + (l.show ? l.show.id : '') + '|' + (l.nominees ? l.nominees.length : '') + '|' + (m ? m.open + ':' + m.code : '') + '|' + S.lang;
+    return (r ? r.id + r.status + r.endsAt : '') + '|' + (l.show ? l.show.id : '') + '|' + (l.nominees ? l.nominees.join(',') : '') + '|' + (m ? m.open + ':' + m.code : '') + '|' + S.lang;
   }
 
   function staffTick() {
     var left = tickCountdown();
     var d = S.staff.data, r = d && d.live && d.live.round;
-    if (!S.staff.projector && r && r.status === 'open' && serverNow() > r.endsAt + 4200 && !S.staff.closing && can('rounds')) {
+    if (!S.staff.projector && r && r.status === 'open' && serverNow() > r.endsAt + 6200 && !S.staff.closing && can('rounds')) {
       S.staff.closing = true;
       call('staffCloseRound', S.staff.token).then(function (res) {
         S.staff.closing = false;
@@ -1888,6 +2036,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       case 'openMeeting':
         confirmBox(t().openMeetingQ, t().openMeetingBody, t().openMeeting).then(function (y) { if (y) act('staffOpenMeeting', [], null, loadStaffLive); });
         break;
+      case 'newCode':
+        confirmBox(t().newCodeQ, t().newCodeBody, t().newCode).then(function (y) { if (y) act('staffNewRoomCode', [], null, loadStaffLive); });
+        break;
+      case 'present':
+        st.presentOpen = !st.presentOpen; st.present = st.presentOpen ? st.present : null;
+        stopTimers(); render();
+        if (st.presentOpen) loadPresent();
+        break;
+      case 'kick':
+        confirmBox(t().kickQ(el.getAttribute('data-name') || ''), t().kickBody, t().kick, true).then(function (y) { if (y) act('staffKick', [id], null, function () { loadPresent(); loadStaffLive(); }); });
+        break;
+      case 'allow': act('staffAllow', [id], null, function () { loadPresent(); }); break;
+      case 'acta': st.acta = true; stopTimers(); render(); window.scrollTo(0, 0); break;
+      case 'actaBack': st.acta = false; stopTimers(); render(); break;
+      case 'actaPrint': window.print(); break;
+      case 'manualSave':
+        var picked = Array.prototype.map.call(document.querySelectorAll('.manual-pick:checked'), function (x) { return x.value; });
+        if (!picked.length) { setMsg(t().manualPick); break; }
+        confirmBox(t().manualQ, t().manualBody(picked.join(', ')), t().manualSave).then(function (y) { if (y) act('staffManualResult', [key, picked], t().done, function () { loadStaffLive(); }); });
+        break;
       case 'closeMeeting':
         confirmBox(t().closeMeetingQ, t().closeMeetingBody, t().closeMeeting, true).then(function (y) { if (y) act('staffCloseMeeting', [], null, loadStaffLive); });
         break;
@@ -1905,7 +2073,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       case 'restore': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
       case 'startRound':
         var go1 = function () { act('staffStartRound', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); };
-        if (el.getAttribute('data-redo')) confirmBox(t().revoteQ, t().revoteBody, t().revote(cfg.seconds_per_position || 15)).then(function (y) { if (y) go1(); });
+        if (el.getAttribute('data-redo')) confirmBox(t().revoteQ, t().revoteBody, t().revote(cfg.seconds_per_position || 30)).then(function (y) { if (y) go1(); });
         else go1();
         break;
       case 'tieBreak': act('staffStartRound', [key, el.getAttribute('data-round')], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); break;
@@ -1916,6 +2084,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       case 'publishFinal': act('staffPublishFinal', [el.getAttribute('data-on') === '1'], null, function () { loadOverview().then(function () { stopTimers(); render(); }); }); break;
       case 'reset': act('staffReset', [($('resetWord') || {}).value || ''], t().resetDone, function () { st.lastResult = null; loadStaffLive(); }); break;
       // members
+      case 'approveListed': act('staffApproveListed', [], null, function (res) { st.flash = { text: t().approvedListed(res.approved), kind: 'ok' }; loadPending(); loadOverview(); }); break;
       case 'setStatus': act('staffSetStatus', [id, el.getAttribute('data-status')], t().done, function () { loadPending(); loadOverview(); findMembers(); }); break;
       case 'unlock': act('staffUnlock', [id], t().done, function () { loadOverview(); findMembers(); }); break;
       case 'newMember': st.editing = { name: '', phone: '', gender: '', youth: false, address: '', status: 'approved', notes: '', runFor: [] }; ensureSummary(); go('staff'); break;

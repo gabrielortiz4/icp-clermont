@@ -31,8 +31,10 @@ g.__mock.setRows('Members', [
   ['', 'Rosa Martínez', '(352) 555-9876', 'Mujer', 'No', '', 'Aprobado'],
   ['', 'Daniel Colón', '(352) 555-7777', 'Hombre', 'Sí', '', 'Aprobado'],
   ['', 'Luis Méndez', '(352) 555-5678', 'Hombre', 'No', '', 'Pendiente'],
-  ['', 'Noemí Ramos', '(407) 555-2020', 'Mujer', 'No', '12 Oak St, Minneola', 'Pendiente']
+  ['', 'Noemí Ramos', '(407) 555-2020', 'Mujer', 'No', '12 Oak St, Minneola', 'Pendiente'],
+  ['', 'Marta Cruz', '(352) 555-3030', 'Mujer', 'No', '', 'Pendiente']
 ]);
+g.__mock.setRows('Lista de miembros', [['Hna. Marta Cruz', '', 'Mujer', '']]);   // the church's member list: Marta is on it
 const D = g.staffSignIn('135790').token;
 const add = (key, names) => names.forEach((n) => g.staffAddCandidate(D, key, n));
 add('caballeros|presidente', ['Hno. Samuel Cruz', 'Hno. Ángel Rivera']);

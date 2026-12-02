@@ -72,7 +72,7 @@ function runRound(ctx, key, votes, tieOf) {
   const r = g.staffStartRound(ctx.TR, key, tieOf);
   assert.ok(r.ok, JSON.stringify(r));
   votes.forEach(([tok, picks]) => assert.ok(g.voterVote(tok, r.round.id, picks).ok, JSON.stringify(picks)));
-  g.__mock.advance(r.round.seconds + 5);
+  g.__mock.advance(r.round.seconds + 8);   // past the 5 s grace for late votes
   const c = g.staffCloseRound(ctx.TR);
   assert.ok(c.ok, JSON.stringify(c));
   return c.result;
@@ -223,7 +223,7 @@ test('only Caballeros vote in a Caballeros position; a second tap replaces the f
   const woman = sign('Ana Torres', '1234', 'women').token;
   const youth = sign('Daniel Colon', '7777', 'youth').token;
   const r = g.staffStartRound(TR, KEY.cabPres).round;
-  same([r.candidates, r.seats, r.seconds], [['Hno. Samuel Cruz', 'Hno. Pedro Muñoz'], 1, 15]);
+  same([r.candidates, r.seats, r.seconds], [['Hno. Samuel Cruz', 'Hno. Pedro Muñoz'], 1, 30], '30-second timer by default');
   assert.strictEqual(g.liveState().live.round.id, r.id);
   assert.ok(!JSON.stringify(g.liveState()).includes(g.staffLive(TR).meeting.code), 'room code never sent to phones');
   assert.strictEqual(code(g.voterVote(woman, r.id, [0])), 'notYourList');
@@ -235,7 +235,7 @@ test('only Caballeros vote in a Caballeros position; a second tap replaces the f
   assert.strictEqual(code(g.voterVote(man2, r.id, [7])), 'badBallot');
   assert.strictEqual(g.staffLive(TR).votesReceived, 2);
   assert.strictEqual(code(g.staffCloseRound(TR)), 'roundRunning');
-  g.__mock.advance(15 + 3 + 2);
+  g.__mock.advance(30 + 5 + 2);   // 30 s timer, 5 s grace
   assert.strictEqual(code(g.voterVote(man2, r.id, [0])), 'roundClosed', 'too late');
   const res = g.staffCloseRound(TR).result;
   same([res.voters, res.rows.map((x) => [x.name, x.votes, x.mark])], [2, [['Hno. Pedro Muñoz', 2, 'top'], ['Hno. Samuel Cruz', 0, '']]]);
@@ -273,7 +273,7 @@ test('Obreros: everyone votes, up to 4 picks; no candidates means no round', () 
   assert.ok(g.voterVote(w, r.id, [0, 1, 2, 3]).ok);
   assert.ok(g.voterVote(y, r.id, [0, 1, 4]).ok);
   assert.ok(g.voterVote(m, r.id, [0, 5]).ok);
-  g.__mock.advance(20);
+  g.__mock.advance(40);
   const res = g.staffCloseRound(TR).result;
   same(res.rows.map((x) => [x.name, x.votes, x.mark]), [['A Uno', 3, 'top'], ['B Dos', 2, 'top'], ['C Tres', 1, 'tie'], ['D Cuatro', 1, 'tie'], ['E Cinco', 1, 'tie'], ['F Seis', 1, 'tie']]);
 });
@@ -292,7 +292,7 @@ test('a tie gets a tie-break round among the tied names only, for the seats left
   same([tb.candidates, tb.seats, tb.carry], [['C Tres', 'D Cuatro', 'E Cinco'], 2, ['A Uno', 'B Dos']]);
   assert.strictEqual(g.liveState().live.show, null, 'winner card clears when the next vote starts');
   [[t[0], [0, 1]], [t[1], [0, 2]], [t[2], [0, 1]]].forEach(([tok, p]) => assert.ok(g.voterVote(tok, tb.id, p).ok));
-  g.__mock.advance(20);
+  g.__mock.advance(40);
   g.staffCloseRound(TR);
   sum = g.staffLive(D).summary.find((p) => p.key === KEY.obreros);
   same([sum.state, sum.elected], ['done', ['A Uno', 'B Dos', 'C Tres', 'D Cuatro']]);
@@ -309,7 +309,7 @@ test('+15 s and stop-now; starting the next position counts a finished one first
   assert.strictEqual(ext.endsAt - r.endsAt, 15000);
   assert.strictEqual(code(g.staffStartRound(TR, KEY.cabPres)), 'roundRunning');
   g.staffStopNow(TR);
-  g.__mock.advance(5);
+  g.__mock.advance(7);
   const next = g.staffStartRound(TR, KEY.cabPres);
   assert.ok(next.ok);
   assert.ok(g.staffLive(TR).summary.find((p) => p.key === KEY.kids).rounds === 1, 'kids round was counted');
@@ -323,7 +323,7 @@ test('tampered or old tokens are refused', () => {
   const r = g.staffStartRound(TR, KEY.kids).round;
   assert.strictEqual(code(g.voterVote(forged, r.id, [0])), 'sessionExpired');
   assert.ok(g.voterVote(tok, r.id, [0]).ok);
-  g.staffStopNow(TR); g.__mock.advance(5); g.staffCloseRound(TR);
+  g.staffStopNow(TR); g.__mock.advance(7); g.staffCloseRound(TR);
   g.staffCloseMeeting(PA);
   g.staffOpenMeeting(PA);
   const r2 = g.staffStartRound(TR, KEY.kids).round;
@@ -364,18 +364,19 @@ test('proposals: members of the right group type names; leaders confirm each bef
   same(res.names.map((x) => [x.name, x.count]).sort(), [["'=Hno. Luis Soto", 1], ['juan perez', 1]]);
   const live = g.liveState().live;
   assert.ok(!/count/.test(JSON.stringify(live)), 'phones never get how many people proposed each name');
-  same(live.nominees.length, 2);
+  same(live.nominees, ['Hno. Ya Estaba'], 'only confirmed candidates go on phones and the screen; proposed names wait for Acepta');
   let cands = g.staffCandidates(TR, KEY.cabPres).candidates;
   same(cands.filter((c) => c.state === 'proposed').length, 2);
   assert.strictEqual(code(g.staffStartRound(TR, KEY.cabPres)), 'pendingProposals', 'vote waits until every name is answered');
   const juan = cands.find((c) => /juan/.test(c.name)), luis = cands.find((c) => /Luis/.test(c.name));
   assert.ok(g.staffSetCandidate(PA, juan.id, true).ok, 'accepts');
   assert.ok(g.staffSetCandidate(TR, luis.id, false).ok, 'declines');
+  same(g.liveState().live.nominees.sort(), ['Hno. Ya Estaba', 'juan perez'], 'an accepted name appears; a declined one never does');
   const vote = g.staffStartRound(TR, KEY.cabPres);
   assert.ok(vote.ok, JSON.stringify(vote));
   same(vote.round.candidates.sort(), ['Hno. Ya Estaba', 'juan perez'].sort());
   // a declined name proposed again comes back as "por confirmar", and nothing is duplicated
-  g.staffStopNow(TR); g.__mock.advance(5); g.staffCloseRound(TR);
+  g.staffStopNow(TR); g.__mock.advance(7); g.staffCloseRound(TR);
   const r2 = g.staffStartNominations(TR, KEY.cabPres).round;
   g.voterNominate(samuel, r2.id, 'Hermano Luis Soto');
   g.voterNominate(pedro, r2.id, 'Hno. Ya Estaba');
@@ -414,7 +415,7 @@ test('one person, one position: whoever wins leaves the other positions of that 
   assert.strictEqual(code(g.voterNominate(pedro, n.id, 'hno efrain torres')), 'alreadyElected');
   assert.ok(g.voterNominate(samuel, n.id, 'Hno. Ramón Díaz').ok);
   g.__mock.advance(40); g.staffCloseRound(TR);
-  same(g.liveState().live.nominees, ['Hno. Ramón Díaz']);
+  same(g.liveState().live.nominees, [], 'Ramón is proposed, not confirmed yet');
   // the Vicepresidente ballot leaves him out; when Ramón wins, his pending Tesorero proposal drops off too
   const vr = g.staffStartRound(TR, VP);
   same(vr.round.candidates, ['Hno. Ramón Díaz'], 'ballot leaves the President out');
@@ -431,6 +432,82 @@ test('one person, one position: whoever wins leaves the other positions of that 
   same(g.staffCandidates(TR, KEY.obreros).candidates.find((c) => /Efra/.test(c.name)).state, 'taken', 'todas reaches Obreros');
   cfg[1] = 'No'; g.__mock.advance(61);
   same(g.staffCandidates(TR, VP).candidates.find((c) => /Efra/.test(c.name)).state, 'active', 'no turns the rule off');
+});
+
+test('member list: a registration that matches is approved; anything else waits for a leader', () => {
+  const ctx = ready(); const { g, SE } = ctx;
+  const reg = (name, phone, gender, youth) => g.publicRegister({ name, phone, gender, youth: !!youth, runFor: [] });
+  same(reg('Rafael Ortiz Luna', '4075550001', 'Hombre').approved, false, 'no list yet: Pendiente as before');
+  g.__mock.setRows('Lista de miembros', [
+    ['Hno. José Luis Vega', '', '', ''], ['Carmen Díaz', '(407) 555-0202', 'Mujer', ''], ['Juan Pérez', '', '', ''], ['Juan Pérez', '', '', ''], ['Rafael Ortiz', '', '', '']
+  ]);
+  g.__mock.advance(61);
+  same(reg('Jose Luis Vega Santos', '4075550101', 'Hombre').approved, true, 'on the list (accents, title, extra surname): approved');
+  same(reg('Carmen Díaz', '4075559999', 'Mujer').approved, false, 'list has her phone and it does not match');
+  same(reg('Carmen Diaz', '4075550202', 'Mujer').approved, true, 'phone matches: approved');
+  same(reg('Juan Pérez Soto', '4075550303', 'Hombre').approved, false, 'two Juan Pérez on the list: a leader decides');
+  same(reg('Pedro Nadie', '4075550404', 'Hombre').approved, false, 'not on the list');
+  same(reg('Jose Vega', '4075550505', 'Hombre').approved, false, 'a second registration for the same list name waits');
+  const rows = g.__mock.sheet('Members').rows;
+  const note = (n) => rows.find((r) => r[1] === n)[9];
+  assert.match(note('Jose Luis Vega Santos'), /aprobado: está en la Lista/);
+  assert.match(note('Pedro Nadie'), /NO está en la Lista/);
+  const pend = g.staffListPending(SE).members;
+  same(pend.find((m) => m.name === 'Pedro Nadie').list, 'nomatch');
+  same(pend.find((m) => m.name === 'Rafael Ortiz Luna').list, 'match', 'registered before the list arrived: now shows as on the list');
+  same(g.staffApproveListed(SE).approved, 1, 'one tap approves him');
+  same(g.staffFindMember(SE, 'rafael ortiz').members[0].status, 'approved');
+  same(g.staffFindMember(SE, 'pedro nadie').members[0].status, 'pending', 'not on the list stays Pendiente');
+});
+
+test('during the meeting: new room code, present list, Sacar and Permitir; no self-updates', () => {
+  const ctx = ready(); const { g, PA, SE, TR } = ctx;
+  const { code: c1, sign } = meeting(ctx);
+  addCands(ctx, KEY.kids, ['K Uno', 'K Dos']);
+  const ana = sign('Ana Torres', '1234', 'women').token;
+  sign('Ana Torres', '1234', 'women');   // same name again, another phone
+  const pedro = sign('Pedro Munoz', '0042', 'men').token;
+  assert.strictEqual(code(g.memberLookup('Ana Torres', '1234')), 'meetingOpen', 'no "update my details" while voting');
+  const pr = g.staffPresent(SE);
+  same(pr.present.map((x) => [x.name, x.n]), [['Ana Torres', 2], ['Pedro Muñoz', 1]], 'names, and Ana signed in twice');
+  assert.strictEqual(code(g.staffNewRoomCode(SE)), 'notAllowed', 'only Director or Pastor change the code');
+  const c2 = g.staffNewRoomCode(PA).code;
+  assert.ok(c2 && c2 !== c1);
+  assert.ok(g.liveState().live.codeAt, 'the church screen is told to refresh');
+  assert.ok(!JSON.stringify(g.liveState()).includes(c2), 'the code itself never goes to phones');
+  assert.strictEqual(code(g.voterSignIn('Samuel Cruz', '3333', 'men', c1)), 'badRoomCode', 'old code stops working');
+  assert.ok(g.voterSignIn('Samuel Cruz', '3333', 'men', c2).ok);
+  const anaId = pr.present[0].id;
+  assert.ok(g.staffKick(SE, anaId).ok);
+  const r = g.staffStartRound(TR, KEY.kids).round;
+  assert.strictEqual(code(g.voterVote(ana, r.id, [0])), 'removed', 'her phone cannot vote');
+  assert.ok(g.voterVote(pedro, r.id, [0]).ok, 'everyone else can');
+  assert.strictEqual(code(g.voterSignIn('Ana Torres', '1234', 'women', c2)), 'removed', 'and she cannot sign in again');
+  same(g.staffPresent(SE).kicked.map((x) => x.name), ['Ana Torres']);
+  same(g.staffPresent(SE).present.length, 2, 'out of the present count');
+  g.__mock.advance(40); g.staffCloseRound(TR);
+  assert.ok(g.liveState().live.kicked.includes(anaId), 'starting the next round keeps her out');
+  assert.ok(g.staffAllow(SE, anaId).ok);
+  assert.ok(g.voterSignIn('Ana Torres', '1234', 'women', c2).ok, 'a leader let her back in');
+  g.staffCloseMeeting(PA);
+  assert.ok(g.memberLookup('Ana Torres', '1234').ok, 'updates work again after the meeting');
+  g.staffOpenMeeting(PA);
+  same(g.staffPresent(SE).present.length, 0, 'a new meeting starts with an empty present list');
+});
+
+test('result by hand: Director or Pastor only, from the confirmed names; counts as done', () => {
+  const ctx = ready(); const { g, PA, TR, D } = ctx;
+  meeting(ctx);
+  addCands(ctx, KEY.kids, ['K Uno', 'K Dos']);
+  assert.strictEqual(code(g.staffManualResult(TR, KEY.kids, ['K Uno'])), 'notAllowed');
+  assert.strictEqual(code(g.staffManualResult(PA, KEY.kids, ['Alguien Más'])), 'badBallot', 'only names on the list');
+  assert.strictEqual(code(g.staffManualResult(PA, KEY.kids, ['K Uno', 'K Dos'])), 'badBallot', 'one seat');
+  const res = g.staffManualResult(PA, KEY.kids, ['K Dos']).result;
+  same([res.manual, res.by], [true, 'Pastor']);
+  const p = g.staffLive(D).summary.find((x) => x.key === KEY.kids);
+  same([p.state, p.elected], ['done', ['K Dos']]);
+  assert.match(JSON.stringify(g.__mock.sheet('Results').rows), /a mano/);
+  assert.match(JSON.stringify(g.__mock.sheet('Log').rows), /Recorded a result by hand/);
 });
 
 test('only the four code holders can start the countdown', () => {
@@ -499,7 +576,7 @@ test('300 members sign in and vote in one round; every vote counted once', () =>
   toks.forEach((t, i) => assert.ok(g.voterVote(t, r.id, [i % 3]).ok));
   toks.slice(0, 50).forEach((t) => g.voterVote(t, r.id, [2]));   // 50 people change their vote
   const ms = Date.now() - t0;
-  g.__mock.advance(20);
+  g.__mock.advance(40);
   const res = g.staffCloseRound(D).result;
   assert.strictEqual(res.voters, 300);
   assert.strictEqual(res.rows.reduce((s, x) => s + x.votes, 0), 300);
