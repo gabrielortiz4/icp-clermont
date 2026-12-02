@@ -99,6 +99,10 @@
       closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
       roomCode: 'Código de la sala', present: 'Presentes',
       projector: 'Modo pantalla (proyector)', exitProjector: 'Salir de pantalla',
+      tvProgress: function (i, n) { return 'Puesto ' + i + ' de ' + n; }, tvSeconds: 'segundos', tvCounting: '¡Tiempo! Contando los votos…',
+      tvVoteFor: function (n) { return n > 1 ? 'Escoja ' + n + ' nombres en su teléfono' : 'Vote por 1 en su teléfono'; },
+      tvWelcome: 'Bienvenidos', tvStep1: 'Abra la cámara de su teléfono y escanee el código.', tvStep2: 'Escriba su nombre y los últimos 4 números de su teléfono.',
+      tvStep3: 'Escriba el código de sala que ve en la pantalla.', tvNext: 'La votación de este puesto empieza en un momento.', tvSoon: 'La votación empezará pronto.',
       revealDrum: 'Y el resultado es', soundOn: '🔊 Sonido', soundOff: '🔇 Sin sonido',
       positions: 'Puestos', pickPosition: 'Toque un puesto para abrirlo: allí están los nombres y el botón para empezar.',
       backToList: 'Puestos', progress: function (d, n) { return 'Puestos listos: ' + d + ' de ' + n; },
@@ -274,6 +278,10 @@
       closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
       roomCode: 'Room code', present: 'Present',
       projector: 'Projector mode', exitProjector: 'Leave projector mode',
+      tvProgress: function (i, n) { return 'Position ' + i + ' of ' + n; }, tvSeconds: 'seconds', tvCounting: 'Time! Counting the votes…',
+      tvVoteFor: function (n) { return n > 1 ? 'Choose ' + n + ' names on your phone' : 'Vote for 1 on your phone'; },
+      tvWelcome: 'Welcome', tvStep1: 'Open your phone camera and scan the code.', tvStep2: 'Type your name and the last 4 digits of your phone.',
+      tvStep3: 'Type the room code you see on the screen.', tvNext: 'Voting for this position starts in a moment.', tvSoon: 'Voting will start soon.',
       revealDrum: 'And the result is', soundOn: '🔊 Sound', soundOff: '🔇 Muted',
       positions: 'Positions', pickPosition: 'Tap a position to open it: the names and the start button are there.',
       backToList: 'Positions', progress: function (d, n) { return 'Positions done: ' + d + ' of ' + n; },
@@ -362,10 +370,11 @@
   /* ================================================================ */
   /* State and helpers                                                */
   /* ================================================================ */
+  var PFX = window.BOOT && window.BOOT.practice ? 'practica.' : '';   // practice mode keeps its own sessions
   var store = {
-    get: function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
-    set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} },
-    del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(k); } catch (e) {} }
+    get: function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(PFX + k); } catch (e) { return null; } },
+    set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(PFX + k, v); } catch (e) {} },
+    del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(PFX + k); } catch (e) {} }
   };
   var BOOT = window.BOOT || {};
   var cfg = BOOT.config || {};
@@ -397,6 +406,12 @@
   function allowed(p, group) { return p.who === 'all' || p.who === group; }
   function can(what) { return (S.staff.can || []).indexOf(what) >= 0; }
   function serverNow() { return Date.now() + S.offset; }
+  // Links and QR codes. In practice mode they stay in practice mode, so a scan never reaches the real election.
+  function siteUrl(q) {
+    var base = BOOT.url || '';
+    if (!(window.BOOT && window.BOOT.practice)) return base + (q || '');
+    return base + '?practica' + (q ? '&' + String(q).replace(/^\?/, '') : '');
+  }
 
   // Inside Google (script.google.com) the page uses google.script.run. On GitHub Pages it calls the
   // same functions through the script's doPost, without Google sign-in cookies (credentials: 'omit'),
@@ -416,6 +431,7 @@
   }
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
+    if (PRACTICE) return practiceRun('api', fn, args);
     if (VIA_API) return apiCall(fn, args);
     return new Promise(function (resolve) {
       try {
@@ -640,6 +656,8 @@
     var total = Math.max(1, r.endsAt - r.startedAt);
     document.querySelectorAll('#cdNum').forEach(function (el) { el.textContent = secs; el.classList.toggle('low', secs <= 5); });
     document.querySelectorAll('#cdBar').forEach(function (el) { el.style.width = Math.min(100, 100 * left / total) + '%'; });
+    document.querySelectorAll('#cdRing').forEach(function (el) { el.style.strokeDashoffset = String(100 - Math.min(100, 100 * left / total)); });
+    document.querySelectorAll('#tvTimer').forEach(function (el) { el.classList.toggle('low', secs <= 10 && left > 0); el.classList.toggle('over', left <= 0); });
     return left;
   }
 
@@ -882,7 +900,7 @@
 
   function posterHtml(reg) {
     var es = T.es, en = T.en;
-    var url = (BOOT.url || '') + (reg ? '?page=registro' : '');
+    var url = siteUrl(reg ? '?page=registro' : '');
     return '<div class="poster"><img class="plogo" src="' + LOGO + '" alt="' + esc(cfg.church_name || '') + '">' +
       '<h1>' + esc(reg ? es.regTitle : cfg.title_es) + '</h1><div class="muted">' + esc(reg ? en.regTitle : cfg.title_en) + '</div><div class="rule"></div>' +
       '<div class="qr">' + qrSvg(url) + '</div>' +
@@ -1126,7 +1144,7 @@
       var all = ov.positionIssues.concat(ov.rosterIssues);
       h += '<div class="card"><h3>' + esc(t().issuesTitle) + '</h3><ul class="issues">' + all.slice(0, 30).map(function (i) { return '<li>' + fill(t().issue[i.code] || i.code, i) + '</li>'; }).join('') + '</ul></div>';
     }
-    h += '<div class="card"><a class="btn secondary" href="' + esc((BOOT.url || '') + '?page=qr&for=registro') + '" target="_blank" rel="noopener">' + esc(t().regLinkPoster) + '</a></div>';
+    h += '<div class="card"><a class="btn secondary" href="' + esc(siteUrl('?page=qr&for=registro')) + '" target="_blank" rel="noopener">' + esc(t().regLinkPoster) + '</a></div>';
     return h;
   }
 
@@ -1211,28 +1229,59 @@
     return h;
   }
 
+  // The church screen (laptop on the TV): a wide layout of its own. Names on the left, numbered like
+  // on the phones; the countdown in the bottom-right corner; the winner big. Never any vote counts.
   function projectorHtml() {
-    var d = S.staff.data || {}, m = d.meeting, live = S.live || d.live || {}, r = live.round;
-    var h = '<div class="proj">';
-    if (r && r.status === 'open' && r.endsAt + 3000 > serverNow() && r.kind === 'nominate') {
-      h += '<img class="plogo sm" src="' + LOGO + '" alt=""><br><span class="listbadge" style="font-size:22px">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><div class="pos-title">' + esc(posName(r)) + '</div>' +
-        '<div class="proj-sub">' + esc(t().propOpen) + '</div>' + countdownHtml() + '<div class="small muted" style="font-size:26px">' + esc(t().propOnScreen) + '</div>';
-    } else if (r && r.status === 'closed' && r.kind === 'nominate') {
-      h += '<img class="plogo sm" src="' + LOGO + '" alt="">' + nomineesHtml(live.nominees || [], true);
-    } else if (r && r.status === 'open' && r.endsAt + 3000 > serverNow()) {
-      h += '<img class="plogo sm" src="' + LOGO + '" alt=""><br><span class="listbadge" style="font-size:22px">' + esc(r.lista) + ' · ' + esc(whoLabel(r.who)) + '</span><div class="pos-title">' + esc(posName(r)) + '</div>' +
-        countdownHtml() + '<div class="small muted" style="font-size:22px">' + esc(t().voteFor(r.seats)) + '</div><div class="cands">' + r.candidates.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
-    } else if (r && r.status === 'closed' && live.show && live.show.id === r.id) {
-      h += winnerHtml(live.show, true);
+    var d = S.staff.data || {}, m = d.meeting, live = S.live || d.live || {}, r = live.round, now = serverNow();
+    var sum = d.summary || [], idx = r ? sum.map(function (p) { return p.key; }).indexOf(r.posKey) : -1;
+    var title = S.lang === 'en' ? cfg.title_en : cfg.title_es;
+    var state = !m || !m.open ? 'closed' : !r ? 'welcome' :
+      r.status === 'open' && r.kind === 'nominate' && r.endsAt + 3000 > now ? 'proposals' :
+      r.status === 'closed' && r.kind === 'nominate' ? 'nominees' :
+      r.status === 'open' && r.kind !== 'nominate' ? 'vote' :
+      r.status === 'closed' && live.show && live.show.id === r.id ? 'winner' : 'welcome';
+    var head = '<header class="tv-head"><img class="plogo" src="' + LOGO + '" alt=""><div class="tv-brand"><div class="tv-church">' + esc(cfg.church_name || 'ICP Clermont') + '</div>' +
+      '<div class="tv-title">' + esc(title) + '</div></div>' +
+      (idx >= 0 && state !== 'welcome' ? '<div class="tv-prog">' + esc(t().tvProgress(idx + 1, sum.length)) + '</div>' : '<div class="tv-prog"></div>') +
+      (m && m.open && state !== 'welcome' ? '<div class="tv-roomsm"><span>' + esc(t().roomCode) + '</span><b>' + esc(m.code) + '</b></div>' : '') + '</header>';
+    var posHead = function (rr, sub) {
+      return '<div class="tv-kicker">' + esc(rr.lista) + ' · ' + esc(whoLabel(rr.who)) + '</div><div class="tv-pos' + (posName(rr).length > 16 ? ' long' : '') + '">' + esc(posName(rr)) + '</div>' +
+        (sub ? '<div class="tv-sub">' + esc(sub) + '</div>' : '');
+    };
+    var names = function (list) {
+      var c = list.length, cls = c <= 4 ? '' : c <= 8 ? ' two' : c <= 12 ? ' two many' : ' three many';   // always fits the TV, never scrolls
+      return '<ol class="tv-names' + cls + '">' + list.map(function (n, i) {
+        return '<li><span class="tv-num">' + (i + 1) + '</span><span class="tv-nm">' + esc(n) + '</span></li>';
+      }).join('') + '</ol>';
+    };
+    var timer = function () {
+      return '<div class="tv-timer" id="tvTimer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tv-ring-bg" cx="60" cy="60" r="52"></circle>' +
+        '<circle class="tv-ring" id="cdRing" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"></circle></svg>' +
+        '<div class="tv-clock"><div class="cd-num" id="cdNum">–</div><div class="tv-secs">' + esc(t().tvSeconds) + '</div></div>' +
+        '<div class="tv-over">' + esc(t().tvCounting) + '</div></div>';
+    };
+    var h = '<div class="proj tv tv-' + state + '">' + head + '<main class="tv-body">';
+    if (state === 'vote') {
+      h += '<section class="tv-left">' + posHead(r, t().tvVoteFor(r.seats)) + names(r.candidates) + '</section>' + timer();
+    } else if (state === 'proposals') {
+      h += '<section class="tv-left">' + posHead(r, t().propOpen) + '<p class="tv-note">' + esc(t().propOnScreen) + '</p></section>' + timer();
+    } else if (state === 'nominees') {
+      var nl = live.nominees || [];
+      h += '<section class="tv-left">' + posHead(r, t().propClosedTitle) + (nl.length ? names(nl) : '<p class="tv-note">' + esc(t().propNone) + '</p>') + '</section>' +
+        '<aside class="tv-side"><div class="tv-wait"><div class="tv-hour" aria-hidden="true">⏳</div>' + esc(t().tvNext) + '</div></aside>';
+    } else if (state === 'winner') {
+      h += '<section class="tv-center">' + winnerHtml(live.show, true) + '</section>';
+    } else if (state === 'welcome') {
+      h += '<section class="tv-left"><div class="tv-hello">' + esc(t().tvWelcome) + '</div><ol class="tv-steps"><li>' + esc(t().tvStep1) + '</li><li>' + esc(t().tvStep2) + '</li><li>' + esc(t().tvStep3) + '</li></ol>' +
+        (cfg.nominations_on_phone ? '<p class="tv-note">' + esc(t().projNoms) + '</p>' : '') +
+        '<p class="tv-small">' + esc(t().noOpen) + '</p>' +
+        (r && r.status !== 'open' ? '<p class="tv-small">' + esc(t().closedRound(r.lista + ' · ' + posName(r))) + '</p>' : '') + '</section>' +
+        '<aside class="tv-side tv-join"><div class="pq">' + qrSvg(siteUrl('')) + '</div><div class="tv-scan">' + esc(t().scan) + '</div>' +
+        '<div class="tv-codelabel">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div></aside>';
     } else {
-      h += '<img class="plogo" src="' + LOGO + '" alt=""><h1>' + esc(S.lang === 'en' ? cfg.title_en : cfg.title_es) + '</h1>';
-      if (m && m.open) h += '<div class="hint" style="font-size:24px">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div>' +
-        '<div class="pq">' + qrSvg(BOOT.url || '') + '</div><div style="font-size:24px;font-weight:700">' + esc(t().scan) + '</div>' +
-        (cfg.nominations_on_phone ? '<div class="small muted" style="font-size:22px;margin-top:6px">' + esc(t().projNoms) + '</div>' : '') +
-        '<div class="muted" style="font-size:18px;margin-top:6px">' + esc(t().noOpen) + '</div>';
-      if (r && r.status !== 'open') h += '<p class="muted" style="font-size:22px;margin-top:16px">' + esc(t().closedRound(r.lista + ' · ' + posName(r))) + '</p>';
+      h += '<section class="tv-center tv-soon"><img class="tv-biglogo" src="' + LOGO + '" alt=""><h1>' + esc(title) + '</h1><p class="tv-note">' + esc(t().tvSoon) + '</p></section>';
     }
-    return h + '</div><button class="mini proj-sound noprint" data-action="sound">' + esc(soundIsOn() ? t().soundOn : t().soundOff) + '</button>' +
+    return h + '</main></div><button class="mini proj-sound noprint" data-action="sound">' + esc(soundIsOn() ? t().soundOn : t().soundOff) + '</button>' +
       '<button class="mini proj-exit noprint" data-action="exitProjector">' + esc(t().exitProjector) + '</button>';
   }
 
@@ -1942,11 +1991,211 @@
     });
   }
 
+
+  /* ================================================================ */
+  /* Practice mode (?practica): the real server code runs in this     */
+  /* page on made-up people. Nothing is sent to Google. Tabs in the    */
+  /* same browser share one practice meeting.                          */
+  /* ================================================================ */
+  var PRACTICE = !!BOOT.practice;
+  var PR = { ready: null, box: null, rev: null, last: null, KEY: 'icp.practica.state', RKEY: 'icp.practica.rev' };
+  var PT = {
+    es: { tag: 'PRÁCTICA', note: 'nada cuenta · nombres de ejemplo', start: 'Empiece con Líder → Abrir la reunión',
+      leader: 'Líder', member: 'Miembro', screen: 'Pantalla', sim: 'Simular', reset: 'Reiniciar', hide: 'Ocultar', show: 'Práctica',
+      pickTitle: 'Entrar como miembro', pickBody: 'Toque una persona de ejemplo. Para votar como otra persona, vuelva aquí y escoja otra.',
+      keep: function (n) { return 'Seguir como ' + n; }, holds: 'Puesto actual: ', groups: { women: 'Damas', men: 'Caballeros', youth: 'Jóvenes' },
+      opened: function (c) { return 'Abrí la reunión por usted. Código de sala: ' + c; },
+      simVotes: function (n) { return n + ' votos de ejemplo enviados'; }, simNoms: function (n) { return n + ' personas nominaron'; },
+      simWait: 'Espere a que cierre este puesto', simClosed: 'Se acabó el tiempo de este puesto', simNotOpen: 'Primero abra la reunión',
+      resetQ: '¿Empezar la práctica de nuevo?', resetBody: 'Se borra todo lo que hizo en la práctica. La votación real no cambia.', loadFail: 'No se pudo cargar la práctica. Recargue la página.' },
+    en: { tag: 'PRACTICE', note: 'nothing counts · sample names', start: 'Start with Leader → Open the meeting',
+      leader: 'Leader', member: 'Member', screen: 'Screen', sim: 'Simulate', reset: 'Reset', hide: 'Hide', show: 'Practice',
+      pickTitle: 'Sign in as a member', pickBody: 'Tap a sample person. To vote as someone else, come back here and pick another.',
+      keep: function (n) { return 'Keep going as ' + n; }, holds: 'Current position: ', groups: { women: 'Women', men: 'Men', youth: 'Youth' },
+      opened: function (c) { return 'I opened the meeting for you. Room code: ' + c; },
+      simVotes: function (n) { return n + ' sample votes sent'; }, simNoms: function (n) { return n + ' people nominated'; },
+      simWait: 'Wait until this position closes', simClosed: 'Time is up for this position', simNotOpen: 'Open the meeting first',
+      resetQ: 'Start the practice over?', resetBody: 'Everything you did in practice is erased. The real election does not change.', loadFail: 'The practice could not load. Reload the page.' }
+  };
+  function P() { return PT[S.lang] || PT.es; }
+  function practiceLoad() {
+    if (PR.ready) return PR.ready;
+    PR.ready = new Promise(function (resolve) {
+      var sc = document.createElement('script');
+      sc.src = BOOT.practiceSrc || 'practica.js';
+      sc.onload = function () {
+        PR.box = window.ICP_PRACTICA;
+        practiceSync();
+        PR.id = Math.random().toString(36).slice(2);
+        setInterval(practiceTick, 2000);
+        resolve(true);
+      };
+      sc.onerror = function () { resolve(false); };
+      document.head.appendChild(sc);
+    });
+    return PR.ready;
+  }
+  // A leader's phone closes each round when its time is up. Here one tab does it (whichever holds the turn).
+  function practiceTick() {
+    if (!PR.box) return;
+    var lease = null, now = Date.now();
+    try { lease = JSON.parse(localStorage.getItem('icp.practica.tick') || 'null'); } catch (e) { lease = null; }
+    if (lease && lease.id !== PR.id && now - lease.at < 6000) return;
+    try { localStorage.setItem('icp.practica.tick', JSON.stringify({ id: PR.id, at: now })); } catch (e) { /* ignore */ }
+    practiceSync();
+    if (PR.box.helper('tick')) practiceSave();
+  }
+  // Load the shared practice state when another tab changed it; seed it the first time.
+  function practiceSync() {
+    var rev = null, st = null;
+    try { rev = localStorage.getItem(PR.RKEY); } catch (e) { /* private mode */ }
+    if (rev && rev === PR.rev) return;
+    try { st = localStorage.getItem(PR.KEY); } catch (e) { st = null; }
+    if (st) { PR.box.restore(st); PR.last = st; PR.rev = rev; return; }
+    if (!PR.last) { PR.box.seed(); practiceSave(); }
+  }
+  function practiceSave() {
+    var snap = PR.box.snapshot();
+    if (snap === PR.last) return;
+    PR.last = snap;
+    var rev = Date.now() + '.' + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem(PR.KEY, snap); localStorage.setItem(PR.RKEY, rev); PR.rev = rev; } catch (e) { /* storage full or private: this tab keeps going alone */ }
+  }
+  function practiceRun(kind, fn, args) {
+    return practiceLoad().then(function (ok) {
+      if (!ok) return { ok: false, code: 'network' };
+      practiceSync();
+      var out = kind === 'api' ? PR.box.api(fn, args) : PR.box.helper(fn, args);
+      practiceSave();
+      out = JSON.parse(JSON.stringify(out == null ? { ok: false, code: 'server' } : out));
+      return new Promise(function (r) { setTimeout(function () { r(out); }, 80); });   // feels like a real phone
+    });
+  }
+  function practiceToast(text) {
+    var el = $('pbarMsg');
+    if (!el) return;
+    el.textContent = text; el.hidden = false;
+    clearTimeout(PR.toastT); PR.toastT = setTimeout(function () { el.hidden = true; }, 5000);
+  }
+  function practiceBar() {
+    if ($('pbar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'pbar'; bar.className = 'pbar noprint';
+    document.body.appendChild(bar);
+    document.body.classList.add('practice');
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pa]');
+      if (b) practiceAction(b.getAttribute('data-pa'));
+    });
+    practiceBarDraw();
+  }
+  function practiceBarDraw() {
+    var bar = $('pbar'), min = store.get('pbarMin', true) === '1', b = function (a, icon, label, on) {
+      return '<button type="button" data-pa="' + a + '"' + (on ? ' class="on"' : '') + '><span aria-hidden="true">' + icon + '</span>' + esc(label) + '</button>';
+    };
+    if (!bar) return;
+    var mode = store.get('pmode', true) || '';
+    bar.classList.toggle('min', min);
+    bar.innerHTML = min ? '<button type="button" class="pbar-pill" data-pa="expand">▴ ' + esc(P().show) + '</button>' :
+      '<div class="pbar-t"><b>' + esc(P().tag) + '</b> · ' + esc(P().note) + (mode ? '' : '<small>' + esc(P().start) + '</small>') +
+      '<button type="button" class="pbar-x" data-pa="collapse" aria-label="' + esc(P().hide) + '">▾</button></div>' +
+      '<div class="pbar-msg" id="pbarMsg" role="status" hidden></div>' +
+      '<div class="pbar-b">' + b('leader', '👤', P().leader, mode === 'leader') + b('member', '📱', P().member, mode === 'member') +
+      b('screen', '📺', P().screen, mode === 'screen') + b('sim', '⚡', P().sim) + b('reset', '↺', P().reset) + '</div>';
+  }
+  function practiceStaff() {
+    if (S.staff.token) return Promise.resolve(true);
+    return practiceLoad().then(function () { return call('staffSignIn', PR.box.pins.DIRECTOR_PIN); }).then(function (res) {
+      if (!res.ok) { practiceToast(errText(res.code)); return false; }
+      var st = S.staff;
+      st.token = res.token; st.role = res.role; st.who = res.who; st.can = res.can; st.tab = 'live'; st.data = null;
+      store.set('cv.staff', res.token, true); store.set('cv.role', res.role, true); store.set('cv.who', res.who, true); store.set('cv.can', JSON.stringify(res.can), true);
+      return true;
+    });
+  }
+  function practiceMode(mode) { store.set('pmode', mode, true); if (mode === 'screen') store.set('pbarMin', '1', true); practiceBarDraw(); }
+  function practiceLeader() {
+    stopTimers(); S.staff.projector = false; practiceMode('leader');
+    practiceStaff().then(function (ok) { if (ok) openStaff(); });
+  }
+  function practiceScreen() {
+    stopTimers(); practiceMode('screen');
+    practiceStaff().then(function (ok) { if (!ok) return; S.staff.projector = true; S.staff.projLast = 0; go('staff'); projectorPoll(); });
+  }
+  function practiceSignInAs(p) {
+    stopTimers(); S.staff.projector = false; practiceMode('member');
+    $('modal').hidden = true;
+    practiceRun('helper', 'room').then(function (room) {
+      if (!room.ok) { practiceToast(errText(room.code)); return null; }
+      if (room.opened) practiceToast(P().opened(room.code));
+      return call('voterSignIn', p.name, p.digits, p.group, room.code);
+    }).then(function (res) {
+      if (!res) return;
+      if (!res.ok) { practiceToast(errText(res.code)); return startVote(); }
+      S.voter = { token: res.token, name: res.voterName, group: res.group, meetingId: res.token.split('.')[0], picks: {}, sent: {} };
+      S.nom = null; S.nomAuto = !!cfg.nominations_on_phone;
+      store.set('cv.voter', JSON.stringify(S.voter), true);
+      go('loading'); pollLive();
+    });
+  }
+  function practicePicker() {
+    practiceRun('helper', 'people').then(function (people) {
+      var groups = { women: [], men: [], youth: [] };
+      (people || []).forEach(function (p, i) { p.i = i; (groups[p.group] || groups.men).push(p); });
+      var h = '<h2>' + esc(P().pickTitle) + '</h2><p class="muted">' + esc(P().pickBody) + '</p>';
+      if (S.voter) h += '<button class="btn primary" data-pp="keep">' + esc(P().keep(S.voter.name)) + '</button>';
+      ['women', 'men', 'youth'].forEach(function (g) {
+        h += '<h3 class="pp-group">' + esc(P().groups[g]) + '</h3><div class="pp-list">' + groups[g].map(function (p) {
+          return '<button type="button" class="pp-person" data-pp="' + p.i + '"><b>' + esc(p.title) + '</b>' +
+            (p.holds.length ? '<small>' + esc(P().holds + p.holds.join(' · ')) + '</small>' : '') + '</button>';
+        }).join('') + '</div>';
+      });
+      h += '<button class="btn secondary" id="mNo">' + esc(t().cancel) + '</button>';
+      var m = $('modal');
+      $('modalBody').innerHTML = h; m.hidden = false; $('modalBody').scrollTop = 0;
+      $('mNo').onclick = function () { m.hidden = true; };
+      m.onclick = function (e) {
+        if (e.target === m) { m.hidden = true; return; }
+        var b = e.target.closest('[data-pp]');
+        if (!b) return;
+        var v = b.getAttribute('data-pp');
+        if (v === 'keep') { m.hidden = true; stopTimers(); S.staff.projector = false; practiceMode('member'); go('loading'); pollLive(); return; }
+        practiceSignInAs(people[Number(v)]);
+      };
+    });
+  }
+  function practiceAction(a) {
+    if (a === 'collapse' || a === 'expand') { store.set('pbarMin', a === 'collapse' ? '1' : '0', true); return practiceBarDraw(); }
+    if (a === 'leader') return practiceLeader();
+    if (a === 'screen') return practiceScreen();
+    if (a === 'member') return practicePicker();
+    if (a === 'sim') {
+      return practiceRun('helper', 'simulate', [S.voter && S.voter.name]).then(function (res) {
+        if (res.ok) practiceToast(res.kind === 'votes' ? P().simVotes(res.n) : P().simNoms(res.n));
+        else practiceToast(res.code === 'roundRunning' ? P().simWait : res.code === 'roundClosed' ? P().simClosed : res.code === 'notOpen' ? P().simNotOpen : errText(res.code));
+      });
+    }
+    if (a === 'reset') {
+      return confirmBox(P().resetQ, P().resetBody, P().reset, true).then(function (yes) {
+        if (!yes) return;
+        try { localStorage.removeItem(PR.KEY); localStorage.removeItem(PR.RKEY); } catch (e) { /* ignore */ }
+        try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('practica.') === 0) sessionStorage.removeItem(k); }); } catch (e) { /* ignore */ }
+        location.reload();
+      });
+    }
+  }
+
   /* ================================================================ */
   /* Start                                                            */
   /* ================================================================ */
   function start() {
     if (BOOT.page === 'qr' || BOOT.page === 'qrRegister') { go(BOOT.page); return; }
+    if (PRACTICE && BOOT.page !== 'register') {
+      practiceBar();
+      var pm = store.get('pmode', true);
+      if (pm === 'screen' && S.staff.token) return practiceScreen();
+      if (pm === 'member') { render(); return startVote(); }
+    }
     render();
     if (BOOT.page === 'register') startRegister();
     else if (S.staff.token) openStaff();

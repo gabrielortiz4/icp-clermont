@@ -15,6 +15,6 @@ jobs:
       - name: Build
         run: node build.js
       - name: The published page (docs/index.html) matches the source
-        run: git diff --exit-code docs/index.html
+        run: git diff --exit-code docs/index.html docs/practica.js
       - name: Server tests
         run: node test/server.test.js
