@@ -798,7 +798,7 @@ function voterNominationInfo(token) {
     var dl = declined[p.key];
     if (!dl) return p;
     var q = JSON.parse(JSON.stringify(p));
-    q.no = poolRaw.filter(function (x) { var xt = nameKeyTokens_(x.n); return dl.some(function (tk) { return sameName_(tk, xt); }); }).map(function (x) { return x.n; });   // said no to running again
+    q.no = poolRaw.filter(function (x) { var xt = nameKeyTokens_(x.n); return dl.some(function (nm) { return isPerson_(nm, xt); }); }).map(function (x) { return x.n; });   // said no to running again
     return q;
   });
   var pool = poolRaw.map(function (x) {
@@ -830,7 +830,7 @@ function voterSaveNominations(token, picks) {
     if (!p || closed.indexOf(k) >= 0 || !(p.who === 'all' || p.who === t.group)) return;
     if (!name) { delete doc[k]; saved[k] = ''; return; }   // Nadie / No sé
     if (!x || !nomEligible_(x, p.who) || takenFor_(p, name, elected)) return;
-    if ((declined[k] || []).some(function (tk) { return sameName_(tk, nameKeyTokens_(name)); })) return;   // that incumbent said no
+    if ((declined[k] || []).some(function (nm) { return isPerson_(nm, nameKeyTokens_(name)); })) return;   // that incumbent said no
     doc[k] = name; saved[k] = name;
   });
   P.setProperty(key, JSON.stringify({ p: doc }));
@@ -1412,7 +1412,7 @@ var LIST_NOTE = {
   match: ' · aprobado: está en la Lista de miembros', nomatch: ' · NO está en la Lista de miembros',
   ambiguous: ' · parecido a varios nombres de la Lista', used: ' · ese nombre de la Lista ya tiene un registro', nolist: ''
 };
-var TITLE_WORDS = /^(hno|hna|hermano|hermana|herm|sr|sra|srta|don|dona|pastor|pastora)$/;
+var TITLE_WORDS = /^(hno|hna|hermano|hermana|herm|sr|sra|srta|don|dona|pastor|pastora|rev|reverendo|reverenda)$/;
 function plainTokens_(tokens) { return tokens.filter(function (t) { return !TITLE_WORDS.test(t); }); }
 
 function loadList_() {
@@ -1694,16 +1694,26 @@ function nameKeyTokens_(name) { return plainTokens_(nameTokens_(name)); }
 // From their phone they may ask to stay or to be taken off; the answer is a request, a leader confirms it.
 function isIncumbent_(c) { return /^actual|^current|^incumbent/i.test(String(c.source || '')); }
 function readIReq_() { try { return JSON.parse(props_().getProperty('IREQ') || '{}'); } catch (e) { return {}; } }
-// The incumbent rows that are this member (a couple row like "Hno. Frank y Hna. Millie Díaz" matches either one).
+// The people in an incumbent row. A couple row "Hno. Frank y Hna. Millie Díaz" is two people
+// who share the surname: [frank diaz] and [millie diaz], so either spouse matches, even with a second surname.
+function incumbentPeople_(name) {
+  var parts = String(name || '').split(/\s+(?:y|&|and)\s+/i).map(nameKeyTokens_).filter(function (t) { return t.length; });
+  if (parts.length !== 2) return [nameKeyTokens_(name)];
+  var a = parts[0], b = parts[1];
+  if (a.length === 1 && b.length >= 2) a = a.concat(b.slice(1));
+  return [a, b, nameKeyTokens_(name)];
+}
+function isPerson_(name, tokens) { return incumbentPeople_(name).some(function (tk) { return sameName_(tk, tokens); }); }
+// The incumbent rows that are this member.
 function incumbentsOf_(m, cands) {
   var mt = plainTokens_(m.tokens || nameTokens_(m.name));
-  return cands.filter(function (c) { return isIncumbent_(c) && sameName_(nameKeyTokens_(c.name), mt); });
+  return cands.filter(function (c) { return isIncumbent_(c) && isPerson_(c.name, mt); });
 }
 // Per position, the incumbents who said no (confirmed, or asked): they are not offered in phone nominations.
 function declinedIncumbents_(cands, req) {
   var out = {};
   cands.forEach(function (c) {
-    if (isIncumbent_(c) && (c.status === 'withdrawn' || (req[c.id] && req[c.id].a === 'leave'))) (out[c.posKey] = out[c.posKey] || []).push(nameKeyTokens_(c.name));
+    if (isIncumbent_(c) && (c.status === 'withdrawn' || (req[c.id] && req[c.id].a === 'leave'))) (out[c.posKey] = out[c.posKey] || []).push(c.name);
   });
   return out;
 }

@@ -592,6 +592,10 @@ test('incumbents: Por confirmar until a code holder taps Sigue or No sigue; only
   const ana = sign('Ana Torres', '1234', 'women').token, pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
   same(g.voterNominationInfo(ana).incumbent.map((x) => [x.es, x.state, x.answer]), [['Vicepresidenta', 'proposed', '']], 'Ana sees her current position');
   same(g.voterNominationInfo(samuel).incumbent.map((x) => x.name), ['Hno. Samuel y Hna. Iris Cruz'], 'a couple row matches either spouse');
+  same(JSON.parse(JSON.stringify(g.incumbentPeople_('Hno. José y Hna. Zulma Flores').slice(0, 2))), [['jose', 'flores'], ['zulma', 'flores']], 'a couple row is two people sharing the surname');
+  assert.ok(g.isPerson_('Hno. José y Hna. Zulma Flores', ['zulma', 'flores', 'rivera']), 'a spouse with a second surname still matches');
+  assert.ok(!g.isPerson_('Hno. José y Hna. Zulma Flores', ['jose', 'rivera']), 'a different José does not');
+  assert.ok(g.isPerson_('Rev. Ernest Portalatin', ['ernest', 'portalatin']), 'Rev. is a title');
   assert.strictEqual(code(g.voterIncumbentAnswer(samuel, 'C0901', 'leave')), 'notIncumbent', 'only the person in that position can ask');
   assert.ok(g.voterIncumbentAnswer(ana, 'C0901', 'leave').ok);
   const c1 = g.staffCandidates(TR, DVP).candidates.find((c) => c.id === 'C0901');
