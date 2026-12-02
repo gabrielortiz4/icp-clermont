@@ -192,6 +192,37 @@ test('when the clock reaches zero the vote is closed: no extra seconds, unless a
   g.__mock.advance(1);
   same(g.staffCloseRound(TR).result.rows.find((x) => x.mark === 'top').name, 'K Dos', 'her last vote in time counted');
 });
+test('only candidate: no vote; after the seconded motion only the Pastor declares them elected', () => {
+  const ctx = ready(); const { g, TR, PA, SE, D } = ctx;
+  addCands(ctx, KEY.kids, ['K Uno']);
+  assert.strictEqual(code(g.staffDeclareElected(PA, KEY.kids)), 'notOpen', 'only during the meeting');
+  const { sign } = meeting(ctx);
+  const ana = sign('Ana Torres', '1234', 'women').token;
+  [TR, SE, D].forEach((tk) => assert.strictEqual(code(g.staffDeclareElected(tk, KEY.kids)), 'notAllowed', 'only the Pastor declares'));
+  const res = g.staffDeclareElected(PA, KEY.kids);
+  assert.ok(res.ok, JSON.stringify(res));
+  same([res.result.declared, res.result.rows.map((x) => x.name)], [true, ['K Uno']]);
+  const live = g.liveState().live;
+  same([live.show.state, live.show.elected, live.round.status, live.round.kind], ['done', ['K Uno'], 'closed', 'declare'], 'phones and the TV show the winner');
+  same(g.voterNominationInfo(ana).positions.some((p) => p.key === KEY.kids), false, 'nominations for it are over');
+  const sum = g.staffLive(PA).summary.find((p) => p.key === KEY.kids);
+  same([sum.state, sum.elected], ['done', ['K Uno']]);
+  const rows = g.__mock.sheet('Results').rows.slice(1);
+  same(rows.map((x) => [x[3], x[6]]), [['K Uno', 'Electo(a) · único candidato']]);
+  assert.match(JSON.stringify(g.__mock.sheet('Log').rows), /Pastor","Declared elected/);
+  // two names for one seat: that needs a vote
+  addCands(ctx, KEY.cabPres, ['Hno. Uno Dos', 'Hno. Tres Cuatro']);
+  assert.strictEqual(code(g.staffDeclareElected(PA, KEY.cabPres)), 'needsVote');
+  // a name still waiting for Acepta blocks it, like the vote
+  addCands(ctx, KEY.obreros, ['Hno. Cinco Seis']);
+  g.__mock.sheet('Candidates').rows.push(['C0990', 'General', 'Obreros', 'Hno. Siete Ocho', '', 'Propuesta · 1', 'Por confirmar', '']);
+  g.CacheService.getScriptCache().remove('CANDS');
+  assert.strictEqual(code(g.staffDeclareElected(PA, KEY.obreros)), 'pendingProposals');
+  // a vote that is running blocks it
+  const r = g.staffStartRound(TR, KEY.cabPres).round;
+  assert.strictEqual(code(g.staffDeclareElected(PA, KEY.damPres)), 'roundRunning');
+  assert.ok(r);
+});
 test('codes: director required, 6+ digits, all different, pause after 5 wrong', () => {
   const g = fresh(); g.setup();
   const P = g.PropertiesService.getScriptProperties();

@@ -230,7 +230,7 @@ var CAN = {
   members: ['director', 'pastor', 'secretary', 'treasurer'],   // approve, add, edit members, Sacar
   rounds: ['director', 'pastor', 'secretary', 'treasurer'],    // start the vote, add time, show the winner
   publish: ['director', 'pastor', 'secretary', 'treasurer'],   // publish the list of winners
-  candidates: ['pastor'],                                      // close nominations, add a name, Acepta/No acepta, Sigue/No sigue, Retirar
+  candidates: ['pastor'],                                      // close nominations, add a name, Acepta/No acepta, Sigue/No sigue, Retirar, declare an only candidate elected
   meeting: ['director', 'pastor', 'secretary'],                // open/close the meeting, new room code
   manual: ['pastor', 'secretary'],                             // a result by hand when the technology fails
   final: ['director', 'pastor', 'secretary']                   // Borrar la votación
@@ -282,7 +282,7 @@ var API_FUNCTIONS = ['getBoot', 'getRegisterInfo', 'publicRegister', 'memberLook
   'staffOpenMeeting', 'staffCloseMeeting', 'staffLive', 'staffStartRound', 'staffAddTime', 'staffStopNow',
   'staffCloseRound', 'staffShowResult', 'staffPublishFinal', 'staffReset',
   'staffNewRoomCode', 'staffPresent', 'staffKick', 'staffAllow', 'staffManualResult', 'staffApproveListed',
-  'voterNominationInfo', 'voterSaveNominations', 'staffCloseNominations', 'voterIncumbentAnswer'];
+  'voterNominationInfo', 'voterSaveNominations', 'staffCloseNominations', 'voterIncumbentAnswer', 'staffDeclareElected'];
 
 function doPost(e) {
   var out;
@@ -310,7 +310,7 @@ function apiFunction_(name) {
     staffAddTime: staffAddTime, staffStopNow: staffStopNow, staffCloseRound: staffCloseRound,
     staffShowResult: staffShowResult, staffPublishFinal: staffPublishFinal, staffReset: staffReset,
     staffNewRoomCode: staffNewRoomCode, staffPresent: staffPresent, staffKick: staffKick, staffAllow: staffAllow,
-    staffManualResult: staffManualResult, staffApproveListed: staffApproveListed,
+    staffManualResult: staffManualResult, staffApproveListed: staffApproveListed, staffDeclareElected: staffDeclareElected,
     voterNominationInfo: voterNominationInfo, voterSaveNominations: voterSaveNominations, staffCloseNominations: staffCloseNominations,
     voterIncumbentAnswer: voterIncumbentAnswer
   }[name];
@@ -728,12 +728,27 @@ function staffLive(token) {
     else if (prefix && k.indexOf(prefix) === 0) votes++;
   });
   var noms = nominationCounts_(all, (live && live.nomClosed) || []);
-  return {
+  var summary = buildSummary_(all);
+  var out = {
     ok: true, now: Date.now(), role: s.role, who: s.who, can: canList_(s.role),
     meeting: meeting ? { open: meeting.open, code: meeting.open ? meeting.code : '', openedAt: meeting.openedAt, closedAt: meeting.closedAt || '' } : null,
     live: live, votesReceived: votes, present: present, nominations: noms,
-    summary: buildSummary_(all)
+    summary: summary
   };
+  if (!prefix || live.round.status !== 'open') out.cands = candNamesByPos_(summary);   // skipped while a vote runs, to keep that poll light
+  return out;
+}
+
+// The names on each position so far (registrations, current holders, names the Pastor added), so leaders
+// see them as soon as someone signs up, weeks before voting day. w = registration not approved yet, q = Por confirmar.
+function candNamesByPos_(positions) {
+  var cands = loadCandidates_(), members = loadMembers_(), elected = electedNow_(), out = {};
+  positions.forEach(function (p) {
+    out[p.key] = candidatesFor_(p, cands, members, elected).filter(function (c) {
+      return c.state === 'active' || c.state === 'waiting' || c.state === 'proposed';
+    }).map(function (c) { return { n: c.name, w: c.state === 'waiting' ? 1 : 0, q: c.state === 'proposed' ? 1 : 0 }; });
+  });
+  return out;
 }
 
 function staffStartRound(token, posKey, tieOf) {
@@ -1275,6 +1290,51 @@ function staffManualResult(token, posKey, names) {
     var when = stamp_();
     appendRows_(TAB.results, pick.map(function (nm) { return [result.id + ' (a mano)', p.lista, p.es, nm, '', '', 'Electo(a) · a mano', '', when]; }));
     log_(s.who, 'Recorded a result by hand', p.lista + ' · ' + p.es + ': ' + pick.join(', '));
+    return { ok: true, result: result };
+  });
+}
+
+// Only candidate (or no more names than seats): no vote. After a member seconds the motion, the Pastor
+// declares them elected. Phones and the church screen show the winner like any other position.
+function staffDeclareElected(token, posKey) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'candidates')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    var live = readLive_();
+    if (live && live.round && live.round.status === 'open') {
+      if (Date.now() <= live.round.endsAt + APP.GRACE_MS + 1000) return fail_('roundRunning');
+      closeRoundNow_(s);
+    }
+    var p = positionByKey_(posKey);
+    if (!p) return fail_('positionNotFound');
+    var list = candidatesFor_(p, loadCandidates_(), loadMembers_());
+    if (list.some(function (c) { return c.state === 'proposed'; })) return fail_('pendingProposals');
+    var names = list.filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+    if (!names.length) return fail_('noCandidates');
+    if (names.length > p.seats) return fail_('needsVote');
+    var n = (Number(P.getProperty('ROUND_SEQ')) || 0) + 1, now = Date.now();
+    var result = {
+      id: 'D' + n, posKey: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats, openSeats: p.seats,
+      carry: [], tieOf: null, voters: 0, manual: true, declared: true, startedAt: now, closedAt: now, by: s.who,
+      rows: names.map(function (nm) { return { name: nm, votes: 0, pct: 0, majority: false, mark: 'top' }; })
+    };
+    var round = { id: result.id, kind: 'declare', posKey: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats,
+      candidates: names, carry: [], tieOf: null, startedAt: now, endsAt: now, seconds: 0, status: 'closed', by: s.who };
+    var rounds = JSON.parse(P.getProperty('ROUNDS') || '[]');
+    rounds.push(result.id);
+    var w = { ROUND_SEQ: String(n), ROUNDS: JSON.stringify(rounds) };
+    w['ROUND_' + result.id] = JSON.stringify(result);
+    P.setProperties(w);
+    var next = carry_({ meetingId: meeting.id, open: true, round: round, show: winnerCard_(result) });
+    next.nomClosed = (next.nomClosed || []).filter(function (k) { return k !== p.key; }).concat([p.key]);
+    writeLive_(next);
+    cache_().remove('ELECTED');
+    var when = stamp_();
+    appendRows_(TAB.results, names.map(function (nm) { return [result.id + ' (moción secundada)', p.lista, p.es, nm, '', '', 'Electo(a) · único candidato', '', when]; }));
+    log_(s.who, 'Declared elected (only candidate, seconded motion)', p.lista + ' · ' + p.es + ': ' + names.join(', '));
     return { ok: true, result: result };
   });
 }
@@ -2299,7 +2359,7 @@ function practiceSeed_() {
   setup();
   var P = props_();
   Object.keys(PRACTICE_.pins).forEach(function (k) { P.setProperty(k, PRACTICE_.pins[k]); });
-  __mock.sheet(TAB.config).rows.forEach(function (r) { if (r[0] === 'one_position_per_person') r[1] = 'Junta'; });
+  __mock.sheet(TAB.config).rows.forEach(function (r) { if (r[0] === 'one_position_per_person') r[1] = 'Caballeros, Damas, Jóvenes, Juveniles'; });
   __mock.setRows(TAB.positions, PRACTICE_.positions.map(function (x) { return x.slice(); }));
   __mock.setRows(TAB.members, PRACTICE_.people.map(function (x) { return ['', x[1], x[2], x[3], x[4], '', 'Aprobado']; }));
   __mock.setRows(TAB.list, PRACTICE_.people.map(function (x) { return [x[0] + ' ' + x[1], x[2], x[3], x[4]]; }));

@@ -90,6 +90,10 @@ try:
     adm.fill("#pin", "111222"); adm.click("#pinBtn")   # the Pastor: nominations and Acepta / No acepta are his
     expect(adm.get_by_role("button", name="Abrir la reunión de votación")).to_be_visible()
     shot(adm, "05-lideres-antes")
+    vp_tile = adm.locator(".tile[data-key='caballeros|vicepresidente']")
+    expect(vp_tile).to_contain_text("Efraín Torres Vega", timeout=8000)
+    check("a new registration shows on its position right away, marked por aprobar", "por aprobar" in vp_tile.inner_text())
+    check("positions show the names so far before voting day", "3 candidatos" in adm.locator(".tile[data-key='damas|presidenta']").inner_text())
     lg = adm.locator("#logo").bounding_box()
     check("header logo is big and centered", lg["width"] >= 130 and abs(lg["x"] + lg["width"] / 2 - 215) < 3)
     out = adm.locator(".staff-out button")
@@ -385,6 +389,24 @@ try:
     check("No sigue: her phone shows it confirmed", True)
     shot(rosa, "22c-telefono-confirmado")
 
+    # ---------------- Only candidate: seconded motion, the Pastor declares her elected ----------------
+    adm.locator(".backbtn").click()
+    adm.locator("[data-key='general|lider de los ninos']").first.click()
+    dbtn = adm.get_by_role("button", name=re.compile("Declarar electo"))
+    expect(dbtn).to_be_visible(timeout=10000)
+    check("only candidate: the Pastor gets Declarar electo, the vote button is secondary", "secondary" in adm.locator(".startbtn").get_attribute("class"))
+    shot(adm, "22d-lideres-unico-candidato")
+    dbtn.click()
+    expect(adm.get_by_text("¿Declarar electo(a) a Hna. Rut Méndez?")).to_be_visible()
+    adm.locator("#mYes").click()
+    expect(proj.get_by_text("Hna. Rut Méndez")).to_be_visible(timeout=12000)
+    expect(ana.get_by_text("Hna. Rut Méndez")).to_be_visible(timeout=12000)
+    check("declared winner shows on the church screen and phones", True)
+    expect(adm.get_by_text("Declarado electo por el Pastor", exact=False)).to_be_visible(timeout=10000)
+    shot(proj, "22e-pantalla-declarada", full=False)
+    st = peek()
+    check("Results sheet says único candidato", any(r[3] == "Hna. Rut Méndez" and "único candidato" in r[6] for r in st["sheets"]["Results"][1:]))
+
     # ---------------- Who signed in, Sacar, new room code ----------------
     adm.locator(".backbtn").click()
     adm.get_by_role("button", name="Ver quién entró").click()
@@ -428,6 +450,7 @@ try:
     expect(adm.get_by_role("heading", name="Acta de elección")).to_be_visible()
     atxt = adm.locator(".acta").inner_text()
     check("acta lists winners, votes, voters and signature lines", "Hna. Lydia Vega" in atxt and "Votantes" in atxt and "Firma" in atxt and "Desempate" in atxt)
+    check("acta notes the declared winner and lists positions not filled", "moción secundada" in atxt and "Puestos sin llenar" in atxt)
     shot(adm, "24-acta-eleccion")
     adm.get_by_role("button", name=re.compile("Volver")).click()
 

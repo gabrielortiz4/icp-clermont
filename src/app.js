@@ -94,11 +94,14 @@
       kickBody: 'Su teléfono sale de la votación y no podrá entrar de nuevo hasta que un líder lo permita.', kickedTitle: 'Sacados', allow: 'Permitir de nuevo',
       actaBtn: 'Imprimir acta de elección', actaTitle: 'Acta de elección', actaOpened: 'Apertura', actaClosed: 'Cierre', actaStillOpen: 'Reunión abierta',
       actaPresent: 'Presentes', actaVoters: function (n) { return 'Votantes: ' + n; }, actaRounds: function (n) { return n + ' votaciones; cuenta la última'; },
-      actaTie: 'Desempate', actaManual: function (w) { return 'Registrado a mano por ' + w; }, actaNotVoted: 'No se votó', actaCand: 'Candidato(a)', actaVotesH: 'Votos',
+      actaTie: 'Desempate', actaManual: function (w) { return 'Registrado a mano por ' + w; }, actaDeclared: function (w) { return 'Único candidato, moción secundada. Declarado electo por el ' + w; }, actaNotVoted: 'No se votó', actaCand: 'Candidato(a)', actaVotesH: 'Votos',
       actaSign: 'Firma', actaGenerated: 'Generado', actaElected: 'Electo(a)',
       manualTitle: 'Registrar resultado a mano', manualHelp: 'Solo si falla el internet y votaron a mano. Marque quién ganó.', manualSave: 'Guardar resultado',
       manualQ: '¿Guardar este resultado?', manualBody: function (n) { return n + ' quedará como ganador(a) de este puesto.'; }, manualPick: 'Marque al menos un nombre.',
-      manualBy: function (w) { return 'Registrado a mano por ' + w + '.'; },
+      manualBy: function (w) { return 'Registrado a mano por ' + w + '.'; }, declaredBy: function (w) { return 'Único candidato. Declarado electo por el ' + w + ' después de la moción secundada.'; },
+      declareBtn: function (n) { return n > 1 ? 'Declarar electos (sin votación)' : 'Declarar electo(a) (sin votación)'; }, declareQ: function (names) { return '¿Declarar electo(a) a ' + names + '?'; },
+      declareBody: 'Hágalo después de que un miembro secunde la moción. No se vota en este puesto.', declareYes: 'Sí, declarar', declareHint: 'Un solo candidato: después de la moción secundada, el Pastor lo declara electo sin votación.',
+      unfilledSeat: function (n) { return n === 1 ? '1 lugar sin llenar' : n + ' lugares sin llenar'; }, actaUnfilled: function (n) { return 'Puestos sin llenar: ' + n + '. Hay que llenarlos después.'; }, tileCands: function (n) { return n === 1 ? '1 candidato' : n + ' candidatos'; }, tileNoCands: 'Sin candidatos todavía', tileWaiting: 'por aprobar',
       closeMeeting: 'Cerrar la reunión', closeMeetingQ: '¿Cerrar la reunión de votación?',
       closeMeetingBody: 'Nadie más podrá entrar ni votar. Se guarda la lista de asistencia.',
       roomCode: 'Código de la sala', present: 'Presentes',
@@ -183,7 +186,7 @@
         pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
         notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
         badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
-        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.', needStreet: 'Escriba la calle y el número de su casa.', needCity: 'Escriba la ciudad.', badState: 'El estado son 2 letras, por ejemplo FL.', badZip: 'El código postal tiene 5 números.', notIncumbent: 'Ese puesto no aparece a su nombre.', alreadyConfirmed: 'Un líder ya confirmó su respuesta.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', needsVote: 'Hay más candidatos que lugares: este puesto se vota.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.', needStreet: 'Escriba la calle y el número de su casa.', needCity: 'Escriba la ciudad.', badState: 'El estado son 2 letras, por ejemplo FL.', badZip: 'El código postal tiene 5 números.', notIncumbent: 'Ese puesto no aparece a su nombre.', alreadyConfirmed: 'Un líder ya confirmó su respuesta.',
         roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
       },
       scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
@@ -277,11 +280,14 @@
       kickBody: 'Their phone leaves the voting and cannot sign in again until a leader allows it.', kickedTitle: 'Removed', allow: 'Allow again',
       actaBtn: 'Print the election minutes', actaTitle: 'Election minutes', actaOpened: 'Opened', actaClosed: 'Closed', actaStillOpen: 'Meeting still open',
       actaPresent: 'Present', actaVoters: function (n) { return 'Voters: ' + n; }, actaRounds: function (n) { return n + ' votes; the last one counts'; },
-      actaTie: 'Tie-break', actaManual: function (w) { return 'Recorded by hand by ' + w; }, actaNotVoted: 'Not voted', actaCand: 'Candidate', actaVotesH: 'Votes',
+      actaTie: 'Tie-break', actaManual: function (w) { return 'Recorded by hand by ' + w; }, actaDeclared: function (w) { return 'Only candidate, motion seconded. Declared elected by the ' + w; }, actaNotVoted: 'Not voted', actaCand: 'Candidate', actaVotesH: 'Votes',
       actaSign: 'Signature', actaGenerated: 'Generated', actaElected: 'Elected',
       manualTitle: 'Record a result by hand', manualHelp: 'Only if the internet fails and you voted by hand. Mark who won.', manualSave: 'Save result',
       manualQ: 'Save this result?', manualBody: function (n) { return n + ' will be recorded as the winner of this position.'; }, manualPick: 'Mark at least one name.',
-      manualBy: function (w) { return 'Recorded by hand by ' + w + '.'; },
+      manualBy: function (w) { return 'Recorded by hand by ' + w + '.'; }, declaredBy: function (w) { return 'Only candidate. Declared elected by the ' + w + ' after the motion was seconded.'; },
+      declareBtn: function (n) { return n > 1 ? 'Declare elected (no vote)' : 'Declare elected (no vote)'; }, declareQ: function (names) { return 'Declare ' + names + ' elected?'; },
+      declareBody: 'Do this after a member seconds the motion. There is no vote for this position.', declareYes: 'Yes, declare', declareHint: 'Only one candidate: after the motion is seconded, the Pastor declares them elected without a vote.',
+      unfilledSeat: function (n) { return n === 1 ? '1 seat not filled' : n + ' seats not filled'; }, actaUnfilled: function (n) { return 'Positions not filled: ' + n + '. They must be filled later.'; }, tileCands: function (n) { return n === 1 ? '1 candidate' : n + ' candidates'; }, tileNoCands: 'No candidates yet', tileWaiting: 'awaiting approval',
       closeMeeting: 'Close the meeting', closeMeetingQ: 'Close the voting meeting?',
       closeMeetingBody: 'No one else can sign in or vote. The attendance list is saved.',
       roomCode: 'Room code', present: 'Present',
@@ -364,7 +370,7 @@
         pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
         notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
         badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
-        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.', needStreet: 'Type your street and house number.', needCity: 'Type the city.', badState: 'The state is 2 letters, for example FL.', badZip: 'The ZIP code has 5 digits.', notIncumbent: 'That position is not under your name.', alreadyConfirmed: 'A leader already confirmed your answer.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', needsVote: 'There are more candidates than seats: this position needs a vote.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.', needStreet: 'Type your street and house number.', needCity: 'Type the city.', badState: 'The state is 2 letters, for example FL.', badZip: 'The ZIP code has 5 digits.', notIncumbent: 'That position is not under your name.', alreadyConfirmed: 'A leader already confirmed your answer.',
         roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
       },
       scan: 'Scan to vote', scanReg: 'Scan to register',
@@ -874,7 +880,7 @@
   function roundResultHtml(res, noTitle) {
     if (res.manual) {
       return (noTitle ? '' : '<span class="listbadge">' + esc(res.lista) + '</span><h3>' + esc(posName(res)) + '</h3>') +
-        '<p class="small muted">' + esc(t().manualBy(res.by || '')) + '</p>' + res.rows.map(function (row) {
+        '<p class="small muted">' + esc(res.declared ? t().declaredBy(res.by || '') : t().manualBy(res.by || '')) + '</p>' + res.rows.map(function (row) {
           return '<div class="res-row lead"><div class="res-top"><span class="nm">' + esc(row.name) + ' <span class="badge b-ok">' + esc(t().elected) + '</span></span></div></div>';
         }).join('');
     }
@@ -1021,6 +1027,16 @@
     return S.staff.lastResult && S.staff.lastResult.id === roundId ? S.staff.lastResult : null;
   }
 
+  // Names so far on a position that has not been voted yet (registrations show up right away).
+  function candLine(key) {
+    var cl = ((S.staff.data && S.staff.data.cands) || {})[key];
+    if (!cl) return esc(t().pending);
+    if (!cl.length) return '<span class="tc-none">' + esc(t().tileNoCands) + '</span>';
+    return '<span class="tc">' + esc(t().tileCands(cl.length)) + ':</span> ' + cl.slice(0, 4).map(function (x) {
+      return esc(x.n) + (x.w ? ' <i>(' + esc(t().tileWaiting) + ')</i>' : x.q ? ' <i>(' + esc(t().stProposed.toLowerCase()) + ')</i>' : '');
+    }).join(', ') + (cl.length > 4 ? ' +' + (cl.length - 4) : '');
+  }
+
   // The leaders' list: one tile per position. Finished positions turn gold with the winner's name.
   function positionsHtml(r) {
     var sum = (S.staff.data && S.staff.data.summary) || [];
@@ -1035,7 +1051,7 @@
       var line = isLive ? '<span class="dot" aria-hidden="true"></span>' + esc(r.kind === 'nominate' ? t().propsLive : t().stLive) :
         p.state === 'done' ? '★ ' + p.elected.map(esc).join(', ') :
         p.state === 'tie' ? esc(t().tieNeeds) : p.state === 'empty' ? esc(t().noVotes) :
-        (((S.staff.data.nominations || {})[p.key] || {}).people ? esc(t().pending) + ' · ' + esc(t().nomTile(S.staff.data.nominations[p.key].people)) : esc(t().pending));
+        candLine(p.key) + (((S.staff.data.nominations || {})[p.key] || {}).people ? ' · ' + esc(t().nomTile(S.staff.data.nominations[p.key].people)) : '');
       h += '<button class="tile ' + cls + '" data-action="openPos" data-key="' + esc(p.key) + '"><span class="tile-body"><span class="tt">' + esc(posName(p)) + '</span>' +
         '<span class="ts">' + esc(whoLabel(p.who)) + ' · ' + esc(t().voteFor(p.seats)) + '</span><span class="tw">' + line + '</span></span>' +
         '<span class="chev" aria-hidden="true">›</span></button>';
@@ -1134,7 +1150,10 @@
       var sd = S.staff.data || {}, nomsWaiting = cfg.nominations_on_phone && p.state !== 'done' && ((sd.live && sd.live.nomClosed) || []).indexOf(p.key) < 0 && ((sd.nominations || {})[p.key] || {}).people > 0;
       var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : !active.length ? t().whyCands : '';
       if (!why && nomsWaiting) h += '<p class="why">' + esc(t().nomsSkip(((sd.nominations || {})[p.key] || {}).people)) + '</p>';
-      h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
+      var unopposed = !redo && active.length >= 1 && active.length <= p.seats;   // only candidate: the Pastor declares after a seconded motion
+      if (unopposed && can('candidates')) h += '<button class="btn primary big declarebtn" data-action="declare" data-key="' + esc(p.key) + '"' + (why ? ' disabled' : '') + '>★ ' + esc(t().declareBtn(active.length)) + '</button>';
+      if (unopposed && !why) h += '<p class="why">' + esc(t().declareHint) + '</p>';
+      h += '<button class="btn ' + (redo || unopposed ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
         (redo ? esc(t().revote(secs)) : '▶ ' + esc(t().startRound(secs))) + '</button>' + (why ? '<p class="why">' + esc(why) + '</p>' : '');
     }
     return h + '</div>';
@@ -1229,11 +1248,11 @@
     var lastList = '';
     d.summary.forEach(function (p) {
       if (p.lista !== lastList) { h += '<h2 class="acta-list">' + esc(p.lista) + '</h2>'; lastList = p.lista; }
-      var st = p.state === 'done' ? t().actaElected + ': ' + (p.elected.length ? p.elected.join(', ') : '–') :
+      var st = p.state === 'done' ? t().actaElected + ': ' + (p.elected.length ? p.elected.join(', ') : '–') + (p.elected.length < p.seats ? ' · ' + t().unfilledSeat(p.seats - p.elected.length) : '') :
         p.state === 'tie' ? t().tieNeeds + ': ' + p.tied.join(', ') : p.state === 'empty' ? t().noVotes : t().actaNotVoted;
       h += '<div class="acta-pos"><div class="acta-pos-h"><b>' + esc(posName(p)) + '</b><span>' + esc(st) + '</span></div>';
       var L = p.last;
-      if (L && L.manual) h += '<div class="acta-note">' + esc(t().actaManual(L.by || '')) + '</div>';
+      if (L && L.manual) h += '<div class="acta-note">' + esc(L.declared ? t().actaDeclared(L.by || '') : t().actaManual(L.by || '')) + '</div>';
       else if (L) {
         h += '<table class="acta-t"><tr><th>' + esc(t().actaCand) + '</th><th>' + esc(t().actaVotesH) + '</th><th>%</th></tr>' +
           L.rows.map(function (r) { return '<tr' + (r.mark === 'top' ? ' class="win-row"' : '') + '><td>' + esc(r.name) + '</td><td>' + r.votes + '</td><td>' + r.pct + '%</td></tr>'; }).join('') + '</table>' +
@@ -1241,6 +1260,8 @@
       }
       h += '</div>';
     });
+    var unfilled = d.summary.filter(function (p) { return p.state !== 'done' || p.elected.length < p.seats; });
+    if (unfilled.length) h += '<p class="acta-unfilled"><b>' + esc(t().actaUnfilled(unfilled.length)) + '</b> ' + unfilled.map(function (p) { return esc(p.lista + ' · ' + posName(p)); }).join(', ') + '</p>';
     h += '<div class="acta-signs">' + [t().rolePastor, t().roleDirector, t().roleSecretary, t().roleTreasurer].map(function (r) {
       return '<div class="acta-sign"><div class="acta-line"></div>' + esc(r) + ' · ' + esc(t().actaSign) + '</div>';
     }).join('') + '</div><div class="acta-foot">' + esc(t().actaGenerated) + ' ' + esc(new Date().toLocaleString(S.lang === 'en' ? 'en-US' : 'es-US')) + '</div></div>';
@@ -1709,7 +1730,8 @@
     var r = d.live && d.live.round;
     return [S.staff.tab, d.meeting && d.meeting.open, d.meeting && d.meeting.code, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
       JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1,
-      S.staff.pos ? !!((d.nominations || {})[S.staff.pos] || {}).people : '', S.staff.pos ? '' : Object.keys(d.nominations || {}).map(function (k) { return k + d.nominations[k].people; }).join(',')].join('|');
+      S.staff.pos ? !!((d.nominations || {})[S.staff.pos] || {}).people : '', S.staff.pos ? '' : Object.keys(d.nominations || {}).map(function (k) { return k + d.nominations[k].people; }).join(','),
+      S.staff.pos ? '' : JSON.stringify(d.cands || null)].join('|');
   }
 
   function loadStaffLive() {
@@ -1719,6 +1741,7 @@
       S.offset = res.now - Date.now();
       S.staff.can = res.can; S.staff.role = res.role;
       var before = staffSig(), hadData = !!S.staff.data;
+      if (!res.cands && S.staff.data && S.staff.data.cands) res.cands = S.staff.data.cands;   // not sent while a vote runs
       S.staff.data = res;
       if (S.staff.editing && !hadData) { keepEdit(); return; }
       S.live = res.live;
@@ -1948,6 +1971,10 @@
       case 'acta': st.acta = true; stopTimers(); render(); window.scrollTo(0, 0); break;
       case 'actaBack': st.acta = false; stopTimers(); render(); break;
       case 'actaPrint': window.print(); break;
+      case 'declare':
+        var only = (st.cands || []).filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+        confirmBox(t().declareQ(only.join(', ')), t().declareBody, t().declareYes).then(function (y) { if (y) act('staffDeclareElected', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); });
+        break;
       case 'manualSave':
         var picked = Array.prototype.map.call(document.querySelectorAll('.manual-pick:checked'), function (x) { return x.value; });
         if (!picked.length) { setMsg(t().manualPick); break; }

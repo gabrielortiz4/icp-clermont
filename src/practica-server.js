@@ -118,7 +118,7 @@ function practiceSeed_() {
   setup();
   var P = props_();
   Object.keys(PRACTICE_.pins).forEach(function (k) { P.setProperty(k, PRACTICE_.pins[k]); });
-  __mock.sheet(TAB.config).rows.forEach(function (r) { if (r[0] === 'one_position_per_person') r[1] = 'Junta'; });
+  __mock.sheet(TAB.config).rows.forEach(function (r) { if (r[0] === 'one_position_per_person') r[1] = 'Caballeros, Damas, Jóvenes, Juveniles'; });
   __mock.setRows(TAB.positions, PRACTICE_.positions.map(function (x) { return x.slice(); }));
   __mock.setRows(TAB.members, PRACTICE_.people.map(function (x) { return ['', x[1], x[2], x[3], x[4], '', 'Aprobado']; }));
   __mock.setRows(TAB.list, PRACTICE_.people.map(function (x) { return [x[0] + ' ' + x[1], x[2], x[3], x[4]]; }));

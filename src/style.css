@@ -231,6 +231,9 @@ body.projector .top{display:none}
 .tile .tt{font-weight:800;font-size:19px}
 .tile .ts{font-size:14px;color:var(--muted)}
 .tile .tw{margin-top:4px;font-size:15px;font-weight:700;color:var(--muted)}
+.tile .tw .tc{color:var(--ink)}
+.tile .tw i{font-weight:600}
+.tile .tw .tc-none{font-weight:600}
 .tile .chev{flex:none;font-size:30px;line-height:1;color:var(--muted)}
 .tile.done{background:linear-gradient(135deg,#fdf3d6,#f3dc98);border:2px solid #c9a23f;color:#16212e}
 .tile.done .ts{color:#6b5418}
@@ -339,6 +342,8 @@ body.projector .top{display:none}
 .acta-t td:nth-child(2),.acta-t td:nth-child(3),.acta-t th:nth-child(2),.acta-t th:nth-child(3){text-align:right;width:70px}
 .acta-t tr.win-row td{font-weight:700;background:#fbf6e6}
 .acta-note{color:#555;font-size:12px}
+.acta-unfilled{margin:14px 0 0;padding:10px 12px;border:1px solid #c9a227;border-radius:8px;font-size:13px}
+.declarebtn{margin-bottom:6px}
 .acta-signs{display:grid;grid-template-columns:1fr 1fr;gap:34px 30px;margin-top:40px}
 .acta-line{border-bottom:1px solid #111;height:34px;margin-bottom:4px}
 .acta-sign{font-size:13px;color:#333}

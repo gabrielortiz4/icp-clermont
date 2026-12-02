@@ -58,7 +58,7 @@ try:
 
         # Member: pick a sample person who holds two positions now
         ph.locator("[data-pa=member]").click()
-        ph.get_by_role("button", name=re.compile("Hna. Carmen Vega")).click()
+        ph.locator(".pp-person", has_text="Hna. Carmen Vega").click()
         expect(ph.get_by_text("Su puesto actual")).to_be_visible(timeout=10000)
         check("Carmen (Vocal + Presidenta de Damas) sees both current positions", ph.locator(".incitem").count() == 2)
         shot(ph, "03-miembro-puesto-actual")
