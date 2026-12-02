@@ -48,6 +48,7 @@ const MEMBERS = [
   ['', 'Luis Méndez', '(352) 555-5678', 'Hombre', 'No', '', 'Pendiente'],
   ['', 'Old Member', '(352) 555-4444', 'Hombre', 'No', '', 'Inactivo']
 ];
+const ADDR = { street: '9 Elm St', city: 'Clermont', state: 'FL', zip: '34711' };   // the full address is required to register
 const PINS = { DIRECTOR_PIN: '135790', PASTOR_PIN: '111222', SECRETARY_PIN: '555666', TREASURER_PIN: '333444' };
 const KEY = { cabPres: 'caballeros|presidente', cabTes: 'caballeros|tesorero', cabSec: 'caballeros|secretario', damPres: 'damas|presidenta', jovPres: 'jovenes|presidente', obreros: 'general|obreros', kids: 'general|lider de los ninos' };
 
@@ -72,7 +73,7 @@ function runRound(ctx, key, votes, tieOf) {
   const r = g.staffStartRound(ctx.TR, key, tieOf);
   assert.ok(r.ok, JSON.stringify(r));
   votes.forEach(([tok, picks]) => assert.ok(g.voterVote(tok, r.round.id, picks).ok, JSON.stringify(picks)));
-  g.__mock.advance(r.round.seconds + 8);   // past the 5 s grace for late votes
+  g.__mock.advance(r.round.seconds + 3);   // the timer is over (no grace)
   const c = g.staffCloseRound(ctx.TR);
   assert.ok(c.ok, JSON.stringify(c));
   return c.result;
@@ -104,7 +105,7 @@ test('a man registers and runs for Caballeros + Obreros; Damas is ignored; waits
   const ctx = ready(); const { g, SE } = ctx;
   const info = g.getRegisterInfo();
   assert.strictEqual(info.positions.length, 14);
-  assert.ok(g.publicRegister({ name: 'Efraín Torres', phone: '407-555-2020', gender: 'Hombre', youth: false, address: '9 Elm St', runFor: [KEY.cabPres, KEY.obreros, KEY.damPres] }).ok);
+  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '407-555-2020', gender: 'Hombre', youth: false, address: '9 Elm St', runFor: [KEY.cabPres, KEY.obreros, KEY.damPres] }).ok);
   const m = g.staffFindMember(SE, 'efrain').members[0];
   same([m.status, m.youth, m.runFor.sort()], ['pending', false, [KEY.cabPres, KEY.obreros].sort()]);
   const c = g.staffCandidates(SE, KEY.cabPres).candidates;
@@ -114,18 +115,20 @@ test('a man registers and runs for Caballeros + Obreros; Damas is ignored; waits
 });
 test('youth can run only for the Jóvenes list (and Todos)', () => {
   const { g, SE } = ready();
-  assert.ok(g.publicRegister({ name: 'Joel Ramos', phone: '4075553030', gender: 'Hombre', youth: true, runFor: [KEY.jovPres, KEY.cabPres, KEY.kids] }).ok);
+  assert.ok(g.publicRegister({ ...ADDR, name: 'Joel Ramos', phone: '4075553030', gender: 'Hombre', youth: true, runFor: [KEY.jovPres, KEY.cabPres, KEY.kids] }).ok);
   same(g.staffFindMember(SE, 'joel').members[0].runFor.sort(), [KEY.jovPres, KEY.kids].sort());
 });
 test('registration checks name, phone and Hombre/Mujer; refuses duplicates; blocks formulas', () => {
   const { g } = ready();
-  const r = (f) => code(g.publicRegister(Object.assign({ name: 'Nuevo Miembro', phone: '3525559090', gender: 'Hombre' }, f)));
+  const r = (f) => code(g.publicRegister(Object.assign({ name: 'Nuevo Miembro', phone: '3525559090', gender: 'Hombre' }, ADDR, f)));
   same([r({ name: 'Nuevo' }), r({ phone: '5559090' }), r({ gender: '' })], ['needFullName', 'badPhone', 'needGender']);
+  same([r({ street: '', city: '', zip: '' }), r({ street: 'Main St' }), r({ city: '' }), r({ state: 'Florida' }), r({ zip: '347' })],
+    ['needStreet', 'needStreet', 'needCity', 'badState', 'badZip'], 'the full address: street and number, city, 2-letter state, 5-digit ZIP');
   assert.strictEqual(r({}), undefined);
   assert.strictEqual(r({ name: 'nuevo MIEMBRO' }), 'alreadyRegistered');
-  assert.ok(g.publicRegister({ name: '=HACK Person', phone: '3525550001', gender: 'Mujer', address: '+evil' }).ok);
+  assert.ok(g.publicRegister({ ...ADDR, name: '=HACK Person', phone: '3525550001', gender: 'Mujer', street: '+1 Evil Rd', apt: 'Apt 2' }).ok);
   const row = g.__mock.sheet('Members').rows.find((x) => /HACK/.test(x[1]));
-  same([row[1], row[5]], ["'=HACK Person", "'+evil"]);
+  same([row[1], row[5]], ["'=HACK Person", "'+1 Evil Rd, Apt 2, Clermont, FL 34711"]);
 });
 test('member updates: address and nominations apply directly; phone or name change goes back to Pendiente', () => {
   const { g, SE } = ready();
@@ -134,14 +137,15 @@ test('member updates: address and nominations apply directly; phone or name chan
   assert.ok(L.ok);
   assert.strictEqual(L.member.phoneLast4, '0042');
   assert.ok(!('address' in L.member), 'address is never shown back');
-  const up = g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '', gender: 'Hombre', youth: false, address: '22 Oak', runFor: [KEY.cabPres] });
+  assert.strictEqual(code(g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '', gender: 'Hombre', youth: false, runFor: [] })), 'needStreet', 'no address on file yet: required');
+  const up = g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '', gender: 'Hombre', youth: false, street: '22 Oak Ave', city: 'Minneola', state: 'fl', zip: '34715', runFor: [KEY.cabPres] });
   same([up.ok, up.status], [true, 'approved']);
   let m = g.staffFindMember(SE, 'pedro').members[0];
-  same([m.address, m.phone, m.runFor], ['22 Oak', '(352) 555-0042', [KEY.cabPres]]);
+  same([m.address, m.phone, m.runFor], ['22 Oak Ave, Minneola, FL 34715', '(352) 555-0042', [KEY.cabPres]]);
   const up2 = g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '4075551111', gender: 'Hombre', youth: false, runFor: [] });
   same([up2.status, up2.needsApproval], ['pending', true]);
   m = g.staffFindMember(SE, 'pedro').members[0];
-  same([m.address, m.runFor, m.status], ['22 Oak', [], 'pending']);
+  same([m.address, m.runFor, m.status], ['22 Oak Ave, Minneola, FL 34715', [], 'pending'], 'blank address keeps the one on file');
   same(g.staffCandidates(SE, KEY.cabPres).candidates.map((x) => x.state), ['withdrawn']);
   g.__mock.advance(21 * 60);
   assert.strictEqual(code(g.memberUpdate(L.token, { name: 'X Y', phone: '', gender: 'Hombre' })), 'sessionExpired');
@@ -150,24 +154,43 @@ test('registration can be closed from Config', () => {
   const { g } = ready();
   const cfg = g.__mock.sheet('Config');
   cfg.rows.find((x) => x[0] === 'registration_open')[1] = 'No';
-  assert.strictEqual(code(g.publicRegister({ name: 'Late Person', phone: '3525550002', gender: 'Hombre' })), 'registrationClosed');
+  assert.strictEqual(code(g.publicRegister({ ...ADDR, name: 'Late Person', phone: '3525550002', gender: 'Hombre' })), 'registrationClosed');
 });
 
 console.log('Codes and permissions');
-test('who can do what: Treasurer runs the timer and answers proposed names, but cannot open the meeting', () => {
+test('who can do what: the Pastor runs nominations and candidates; the 4 codes start votes and publish', () => {
   const ctx = ready(); const { g, TR, PA, SE, D } = ctx;
-  assert.ok(g.staffAddCandidate(TR, KEY.cabPres, 'Alguien Más').ok, 'all four code holders can add names');
-  assert.strictEqual(code(g.staffOpenMeeting(TR)), 'notAllowed');
-  assert.strictEqual(code(g.staffOpenMeeting(SE)), 'notAllowed');
-  assert.strictEqual(code(g.staffPublishFinal(PA, true)), 'notAllowed');
-  assert.strictEqual(code(g.staffReset(PA, 'RESET')), 'notAllowed');
-  assert.ok(g.staffOpenMeeting(PA).ok, 'pastor can open the meeting');
-  assert.ok(g.staffAddCandidate(SE, KEY.cabPres, 'Hno. Samuel Cruz').ok, 'secretary adds candidates');
+  [TR, SE, D].forEach((tk) => assert.strictEqual(code(g.staffAddCandidate(tk, KEY.cabPres, 'Alguien Más')), 'notAllowed', 'only the Pastor adds names'));
+  assert.ok(g.staffAddCandidate(PA, KEY.cabPres, 'Hno. Samuel Cruz').ok, 'the Pastor adds names');
+  assert.strictEqual(code(g.staffOpenMeeting(TR)), 'notAllowed', 'the Treasurer cannot open the meeting');
+  assert.ok(g.staffOpenMeeting(SE).ok, 'the Secretary can open the meeting');
+  assert.strictEqual(code(g.staffNewRoomCode(TR)), 'notAllowed');
+  assert.ok(g.staffNewRoomCode(D).ok, 'Director, Pastor or Secretary change the room code');
+  [D, TR].forEach((tk) => assert.strictEqual(code(g.staffManualResult(tk, KEY.cabPres, ['Hno. Samuel Cruz'])), 'notAllowed', 'a result by hand: Pastor or Secretary only'));
+  assert.strictEqual(code(g.staffReset(TR, 'RESET')), 'notAllowed', 'the Treasurer cannot erase the vote');
+  assert.ok(g.staffPublishFinal(TR, true).ok, 'any of the 4 publishes the winners');
   assert.ok(g.staffStartRound(TR, KEY.cabPres).ok, 'treasurer starts the timer');
   assert.ok(g.staffSaveMember(TR, { name: 'Nueva Hermana', phone: '1234', gender: 'Mujer', youth: false }).ok, 'treasurer edits records');
-  same(g.staffSignIn(PINS.TREASURER_PIN).can, ['members', 'rounds', 'candidates']);
-  same(g.staffSignIn(PINS.DIRECTOR_PIN).can, ['members', 'rounds', 'candidates', 'meeting', 'final']);
-  assert.ok(D);
+  same(g.staffSignIn(PINS.TREASURER_PIN).can, ['members', 'rounds', 'publish']);
+  same(g.staffSignIn(PINS.DIRECTOR_PIN).can, ['members', 'rounds', 'publish', 'meeting', 'final']);
+  same(g.staffSignIn(PINS.SECRETARY_PIN).can, ['members', 'rounds', 'publish', 'meeting', 'manual', 'final']);
+  same(g.staffSignIn(PINS.PASTOR_PIN).can, ['members', 'rounds', 'publish', 'candidates', 'meeting', 'manual', 'final']);
+});
+test('when the clock reaches zero the vote is closed: no extra seconds, unless a leader adds time first', () => {
+  const ctx = ready(); const { g, TR } = ctx;
+  const { sign } = meeting(ctx);
+  addCands(ctx, KEY.kids, ['K Uno', 'K Dos']);
+  const ana = sign('Ana Torres', '1234', 'women').token;
+  const r = g.staffStartRound(TR, KEY.kids).round;
+  g.__mock.advance(r.seconds - 1);
+  assert.ok(g.voterVote(ana, r.id, [0]).ok, 'one second left: counts');
+  assert.ok(g.staffAddTime(TR, 15).ok, 'a leader adds 15 seconds');
+  g.__mock.advance(14);
+  assert.ok(g.voterVote(ana, r.id, [1]).ok, 'inside the added time');
+  g.__mock.advance(2.5);
+  assert.strictEqual(code(g.voterVote(ana, r.id, [0])), 'roundClosed', 'half a second after zero: not accepted');
+  g.__mock.advance(1);
+  same(g.staffCloseRound(TR).result.rows.find((x) => x.mark === 'top').name, 'K Dos', 'her last vote in time counted');
 });
 test('codes: director required, 6+ digits, all different, pause after 5 wrong', () => {
   const g = fresh(); g.setup();
@@ -235,7 +258,7 @@ test('only Caballeros vote in a Caballeros position; a second tap replaces the f
   assert.strictEqual(code(g.voterVote(man2, r.id, [7])), 'badBallot');
   assert.strictEqual(g.staffLive(TR).votesReceived, 2);
   assert.strictEqual(code(g.staffCloseRound(TR)), 'roundRunning');
-  g.__mock.advance(30 + 5 + 2);   // 30 s timer, 5 s grace
+  g.__mock.advance(30 + 2);   // 30 s timer, no grace
   assert.strictEqual(code(g.voterVote(man2, r.id, [0])), 'roundClosed', 'too late');
   const res = g.staffCloseRound(TR).result;
   same([res.voters, res.rows.map((x) => [x.name, x.votes, x.mark])], [2, [['Hno. Pedro Muñoz', 2, 'top'], ['Hno. Samuel Cruz', 0, '']]]);
@@ -250,10 +273,10 @@ test('only Caballeros vote in a Caballeros position; a second tap replaces the f
 test('floor nominations and withdrawals change who is on the next round', () => {
   const ctx = ready(); const { g, SE, PA } = ctx;
   meeting(ctx);
-  assert.ok(g.publicRegister({ name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres] }).ok);
+  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres] }).ok);
   g.staffSetStatus(SE, idOf(g, SE, 'efrain'), 'approved');
   addCands(ctx, KEY.cabPres, ['Hno. Ángel Rivera']);
-  assert.strictEqual(code(g.staffAddCandidate(SE, KEY.cabPres, 'hno angel rivera')), 'alreadyCandidate');
+  assert.strictEqual(code(g.staffAddCandidate(PA, KEY.cabPres, 'hno angel rivera')), 'alreadyCandidate');
   const list = g.staffCandidates(PA, KEY.cabPres).candidates;
   const efrain = list.find((c) => c.name === 'Efraín Torres');
   assert.ok(g.staffSetCandidate(PA, efrain.id, false).ok, 'incumbent declines to run');
@@ -370,7 +393,7 @@ test('proposals: members of the right group type names; leaders confirm each bef
   assert.strictEqual(code(g.staffStartRound(TR, KEY.cabPres)), 'pendingProposals', 'vote waits until every name is answered');
   const juan = cands.find((c) => /juan/.test(c.name)), luis = cands.find((c) => /Luis/.test(c.name));
   assert.ok(g.staffSetCandidate(PA, juan.id, true).ok, 'accepts');
-  assert.ok(g.staffSetCandidate(TR, luis.id, false).ok, 'declines');
+  assert.ok(g.staffSetCandidate(PA, luis.id, false).ok, 'declines');
   same(g.liveState().live.nominees.sort(), ['Hno. Ya Estaba', 'juan perez'], 'an accepted name appears; a declined one never does');
   const vote = g.staffStartRound(TR, KEY.cabPres);
   assert.ok(vote.ok, JSON.stringify(vote));
@@ -390,7 +413,7 @@ test('one person, one position: whoever wins leaves the other positions of that 
   const { sign } = meeting(ctx);
   const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
   const VP = 'caballeros|vicepresidente', TES = 'caballeros|tesorero', SEC = 'caballeros|secretario';
-  assert.ok(g.publicRegister({ name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres, VP, SEC] }).ok);
+  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres, VP, SEC] }).ok);
   g.staffSetStatus(SE, idOf(g, SE, 'efrain'), 'approved');
   addCands(ctx, KEY.cabPres, ['Hno. Luis Soto']);
   addCands(ctx, VP, ['Hno. Ramón Díaz']);
@@ -436,7 +459,7 @@ test('one person, one position: whoever wins leaves the other positions of that 
 
 test('member list: a registration that matches is approved; anything else waits for a leader', () => {
   const ctx = ready(); const { g, SE } = ctx;
-  const reg = (name, phone, gender, youth) => g.publicRegister({ name, phone, gender, youth: !!youth, runFor: [] });
+  const reg = (name, phone, gender, youth) => g.publicRegister({ ...ADDR, name, phone, gender, youth: !!youth, runFor: [] });
   same(reg('Rafael Ortiz Luna', '4075550001', 'Hombre').approved, false, 'no list yet: Pendiente as before');
   g.__mock.setRows('Lista de miembros', [
     ['Hno. José Luis Vega', '', '', ''], ['Carmen Díaz', '(407) 555-0202', 'Mujer', ''], ['Juan Pérez', '', '', ''], ['Juan Pérez', '', '', ''], ['Rafael Ortiz', '', '', '']
@@ -470,7 +493,7 @@ test('during the meeting: new room code, present list, Sacar and Permitir; no se
   assert.strictEqual(code(g.memberLookup('Ana Torres', '1234')), 'meetingOpen', 'no "update my details" while voting');
   const pr = g.staffPresent(SE);
   same(pr.present.map((x) => [x.name, x.n]), [['Ana Torres', 2], ['Pedro Muñoz', 1]], 'names, and Ana signed in twice');
-  assert.strictEqual(code(g.staffNewRoomCode(SE)), 'notAllowed', 'only Director or Pastor change the code');
+  assert.strictEqual(code(g.staffNewRoomCode(TR)), 'notAllowed', 'only Pastor, Secretary or Director change the code');
   const c2 = g.staffNewRoomCode(PA).code;
   assert.ok(c2 && c2 !== c1);
   assert.ok(g.liveState().live.codeAt, 'the church screen is told to refresh');
@@ -500,6 +523,7 @@ test('result by hand: Director or Pastor only, from the confirmed names; counts 
   meeting(ctx);
   addCands(ctx, KEY.kids, ['K Uno', 'K Dos']);
   assert.strictEqual(code(g.staffManualResult(TR, KEY.kids, ['K Uno'])), 'notAllowed');
+  assert.strictEqual(code(g.staffManualResult(ctx.D, KEY.kids, ['K Uno'])), 'notAllowed', 'not the Director either');
   assert.strictEqual(code(g.staffManualResult(PA, KEY.kids, ['Alguien Más'])), 'badBallot', 'only names on the list');
   assert.strictEqual(code(g.staffManualResult(PA, KEY.kids, ['K Uno', 'K Dos'])), 'badBallot', 'one seat');
   const res = g.staffManualResult(PA, KEY.kids, ['K Dos']).result;
@@ -531,26 +555,27 @@ test('phone nominations: one name per position from the member list, leaders clo
   same(res.saved, { [VP]: 'Hno. Tomás Vega' }, 'a woman for Caballeros, a Damas position, or a made-up name are dropped');
   assert.ok(g.voterSaveNominations(samuel, { [VP]: 'Hno. Tomás Vega', [KEY.kids]: 'Sin Datos Persona' }).ok);
   assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: 'Kevin Joven' }).ok, 'General: anyone');
-  same(g.voterSaveNominations(pedro, { [VP]: 'Hno. Luis Soto' }).saved, { [VP]: 'Hno. Luis Soto' }, 'changing replaces the earlier pick (one per position)');
-  assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: '' }).ok); same(g.staffLive(TR).nominations[KEY.kids].people, 1, 'Nadie clears just that one');
-  assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: 'Kevin Joven' }).ok);
+  const again = g.voterSaveNominations(pedro, { [VP]: 'Hno. Luis Soto' });
+  same([again.saved, again.mine[VP]], [{}, 'Hno. Tomás Vega'], 'once sent, a nomination cannot be changed');
+  same(g.voterSaveNominations(ana, { [KEY.kids]: '' }).saved, {}, 'Nadie cannot take a sent nomination back');
+  same(g.voterNominationInfo(pedro).mine[VP], 'Hno. Tomás Vega', 'the phone sees what was sent');
   // leaders see counts; the vote waits until nominations close
   const live = g.staffLive(TR);
   same(live.nominations[VP].people, 2);
-  same(live.nominations[VP].top.map((x) => [x.name, x.count]), [['Hno. Luis Soto', 1], ['Hno. Tomás Vega', 1]]);
+  same(live.nominations[VP].top.map((x) => [x.name, x.count]), [['Hno. Tomás Vega', 2]]);
   assert.ok(!JSON.stringify(g.liveState()).includes('Luis Soto'), 'phones never see who was nominated or how many times');
-  assert.strictEqual(code(g.staffStartRound(TR, VP)), 'nominationsOpen');
   assert.strictEqual(code(g.staffCloseNominations('bad-token', VP)), 'staffExpired', 'only code holders');
-  const closed = g.staffCloseNominations(TR, VP);
-  same(closed.names.map((x) => x.name).sort(), ['Hno. Luis Soto', 'Hno. Tomás Vega']);
+  assert.strictEqual(code(g.staffCloseNominations(TR, VP)), 'notAllowed', 'only the Pastor closes nominations');
+  const closed = g.staffCloseNominations(PA, VP);
+  same(closed.names.map((x) => x.name), ['Hno. Tomás Vega']);
   const vp = g.staffCandidates(TR, VP).candidates;
-  same(vp.map((c) => [c.name, c.state, c.source]).sort(), [['Hno. Luis Soto', 'proposed', 'Propuesta · 1'], ['Hno. Tomás Vega', 'proposed', 'Propuesta · 1']]);
+  same(vp.map((c) => [c.name, c.state, c.source]), [['Hno. Tomás Vega', 'proposed', 'Propuesta · 2']]);
   const lv = g.liveState().live;
   same([lv.round.kind, lv.round.status, lv.nominees], ['nominate', 'closed', []], 'screens wait for Acepta');
   assert.ok(lv.nomClosed.includes(VP));
   same(g.voterSaveNominations(samuel, { [VP]: 'Hno. Luis Soto' }).saved, {}, 'too late for this position');
   assert.ok(!g.voterNominationInfo(samuel).positions.some((p) => p.key === VP), 'and it leaves the phone list');
-  assert.strictEqual(code(g.staffCloseNominations(TR, VP)), 'nominationsClosed');
+  assert.strictEqual(code(g.staffCloseNominations(PA, VP)), 'nominationsClosed');
   assert.strictEqual(code(g.staffStartRound(TR, VP)), 'pendingProposals', 'then Acepta / No acepta');
   vp.forEach((c) => g.staffSetCandidate(PA, c.id, c.name === 'Hno. Tomás Vega'));
   same(g.liveState().live.nominees, ['Hno. Tomás Vega']);
@@ -560,8 +585,12 @@ test('phone nominations: one name per position from the member list, leaders clo
   // starting a vote also ends nominations for that position, even with none closed by hand
   addCands(ctx, KEY.kids, ['K Uno']);
   g.__mock.advance(40); g.staffCloseRound(TR);
-  assert.strictEqual(code(g.staffStartRound(TR, KEY.kids)), 'nominationsOpen', 'General had nominations');
-  same(g.staffCloseNominations(TR, KEY.kids).names.length, 2, 'a late save for another position did not erase his General pick');
+  same(g.staffLive(TR).nominations[KEY.kids].people, 2, 'General had nominations');
+  const rk = g.staffStartRound(TR, KEY.kids);
+  assert.ok(rk.ok, 'the vote does not wait for phone nominations');
+  same(rk.round.candidates, ['K Uno'], 'nominations nobody reviewed are not used');
+  g.__mock.advance(40); g.staffCloseRound(TR);
+  assert.strictEqual(code(g.staffCloseNominations(PA, KEY.kids)), 'nominationsClosed', 'starting the vote ended them');
   // the minimum: names with fewer nominations are not asked
   const cfg = g.__mock.sheet('Config').rows.find((x) => x[0] === 'min_nominations');
   cfg[1] = '2';
@@ -569,8 +598,8 @@ test('phone nominations: one name per position from the member list, leaders clo
   assert.ok(g.voterSaveNominations(samuel, { [KEY.cabTes]: 'Hno. Luis Soto' }).ok);
   same(g.voterSaveNominations(pedro, { [KEY.cabSec]: 'Hno. Tomás Vega' }).saved, {}, 'Tomás won Vicepresidente: he cannot be nominated again in Caballeros');
   assert.ok(g.voterSaveNominations(pedro, { [KEY.cabSec]: 'Sin Datos Persona' }).ok);
-  same(g.staffCloseNominations(TR, KEY.cabTes).names.map((x) => x.name), ['Hno. Luis Soto'], 'two nominations: asked');
-  same(g.staffCloseNominations(TR, KEY.cabSec).below, ['Sin Datos Persona'], 'one nomination: below the minimum of 2');
+  same(g.staffCloseNominations(PA, KEY.cabTes).names.map((x) => x.name), ['Hno. Luis Soto'], 'two nominations: asked');
+  same(g.staffCloseNominations(PA, KEY.cabSec).below, ['Sin Datos Persona'], 'one nomination: below the minimum of 2');
   // a winner leaves the pickers for the rest of that list
   const sec = g.voterNominationInfo(pedro).pool.find((x) => x.n === 'Hno. Tomás Vega');
   same(sec.e, ['Caballeros'], 'marked as already elected in Caballeros');
@@ -595,7 +624,7 @@ test('incumbents: Por confirmar until a code holder taps Sigue or No sigue; only
   same(JSON.parse(JSON.stringify(g.incumbentPeople_('Hno. José y Hna. Zulma Flores').slice(0, 2))), [['jose', 'flores'], ['zulma', 'flores']], 'a couple row is two people sharing the surname');
   assert.ok(g.isPerson_('Hno. José y Hna. Zulma Flores', ['zulma', 'flores', 'rivera']), 'a spouse with a second surname still matches');
   assert.ok(!g.isPerson_('Hno. José y Hna. Zulma Flores', ['jose', 'rivera']), 'a different José does not');
-  assert.ok(g.isPerson_('Rev. Ernest Portalatin', ['ernest', 'portalatin']), 'Rev. is a title');
+  assert.ok(g.isPerson_('Rev. Juan Ejemplo', ['juan', 'ejemplo']), 'Rev. is a title');
   assert.strictEqual(code(g.voterIncumbentAnswer(samuel, 'C0901', 'leave')), 'notIncumbent', 'only the person in that position can ask');
   assert.ok(g.voterIncumbentAnswer(ana, 'C0901', 'leave').ok);
   const c1 = g.staffCandidates(TR, DVP).candidates.find((c) => c.id === 'C0901');
@@ -609,7 +638,8 @@ test('incumbents: Por confirmar until a code holder taps Sigue or No sigue; only
   assert.strictEqual(code(g.voterIncumbentAnswer(ana, 'C0901', 'stay')), 'alreadyConfirmed', 'after a leader confirms, the phone cannot change it');
   same(g.voterNominationInfo(ana).incumbent[0].state, 'withdrawn', 'her phone shows it confirmed');
   assert.ok(g.voterIncumbentAnswer(pedro, 'C0902', 'stay').ok);
-  assert.ok(g.staffSetCandidate(TR, 'C0902', true).ok, 'Sigue');
+  assert.strictEqual(code(g.staffSetCandidate(TR, 'C0902', true)), 'notAllowed', 'only the Pastor answers Sigue');
+  assert.ok(g.staffSetCandidate(PA, 'C0902', true).ok, 'Sigue');
   same(g.staffCandidates(TR, KEY.kids).candidates.map((c) => [c.name, c.state, c.request]), [['Hno. Pedro Muñoz', 'active', 'stay']]);
   assert.ok(g.staffStartRound(TR, KEY.kids).ok, 'answered: the vote can start');
 });
@@ -682,6 +712,7 @@ console.log('Scale');
 test('300 members sign in and vote in one round; every vote counted once', () => {
   const g = fresh(); g.setup();
   g.PropertiesService.getScriptProperties().setProperty('DIRECTOR_PIN', '135790');
+  g.PropertiesService.getScriptProperties().setProperty('PASTOR_PIN', '111222');
   const first = ['Ana', 'Luis', 'José', 'María', 'Carmen', 'Pedro', 'Rosa', 'Juan', 'Elena', 'Jorge'];
   const last = ['Pérez', 'Rivera', 'Ortiz', 'Torres', 'Díaz', 'Cruz', 'Ramos', 'Vega', 'Colón', 'Santiago'];
   const rows = [];
@@ -689,7 +720,8 @@ test('300 members sign in and vote in one round; every vote counted once', () =>
   g.__mock.setRows('Members', rows);
   const D = g.staffSignIn('135790').token;
   const room = g.staffOpenMeeting(D).code;
-  ['A Uno', 'B Dos', 'C Tres'].forEach((n) => g.staffAddCandidate(D, KEY.kids, n));
+  const PA = g.staffSignIn('111222').token;
+  ['A Uno', 'B Dos', 'C Tres'].forEach((n) => assert.ok(g.staffAddCandidate(PA, KEY.kids, n).ok));
   const toks = rows.map((r, i) => g.voterSignIn(r[1], r[2].slice(-4), i % 5 === 0 ? 'youth' : (i % 2 ? 'men' : 'women'), room).token);
   assert.strictEqual(toks.filter(Boolean).length, 300);
   const r = g.staffStartRound(D, KEY.kids).round;

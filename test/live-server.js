@@ -40,8 +40,8 @@ g.CacheService.getScriptCache().remove('CANDS');
 g.__mock.setRows('Lista de miembros', [   // the church's member list: Marta (pending registration) and two men to nominate
   ['Hna. Marta Cruz', '', 'Mujer', ''], ['Hno. Tomás Vega', '', 'Hombre', 'No'], ['Hno. Luis Soto', '', 'Hombre', 'No']
 ]);
-const D = g.staffSignIn('135790').token;
-const add = (key, names) => names.forEach((n) => g.staffAddCandidate(D, key, n));
+const D = g.staffSignIn('111222').token;   // only the Pastor adds names
+const add = (key, names) => names.forEach((n) => { if (!g.staffAddCandidate(D, key, n).ok) throw new Error('seed failed: ' + n); });
 add('caballeros|presidente', ['Hno. Samuel Cruz', 'Hno. Ángel Rivera']);
 add('caballeros|vicepresidente', ['Hno. Samuel Cruz']);   // runs for both; once elected President he drops off Vicepresidente
 add('damas|presidenta', ['Hna. Lydia Vega', 'Hna. Iris Colón', 'Hna. Gloria Díaz']);

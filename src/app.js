@@ -21,7 +21,9 @@
       fPhoneKeep: function (d) { return 'Termina en ' + d + '. Déjelo en blanco para no cambiarlo.'; },
       fGender: 'Soy', fMan: 'Hombre', fWoman: 'Mujer',
       fYouth: 'Soy de los Jóvenes', fYouthHelp: 'Los Jóvenes votan en la Lista de los Jóvenes, no en Caballeros ni Damas.',
-      fAddress: 'Dirección', fAddressPh: 'Calle, ciudad', fAddressKeep: 'Déjela en blanco para no cambiarla.',
+      fAddress: 'Dirección', fAddressPh: 'Calle, ciudad', fAddressKeep: 'Si ya la dio antes, puede dejarla en blanco.',
+      fAddrHelp: 'La iglesia la usa para enviarle correspondencia.', fStreet: 'Calle y número', fStreetPh: '123 Main St', fApt: 'Apartamento o unidad (si tiene)',
+      fCity: 'Ciudad', fCityPh: 'Clermont', fState: 'Estado', fZip: 'Código postal', fZipPh: '34711',
       fRun: '¿Desea postularse para algún puesto? (opcional)',
       fRunHelp: 'Marque los puestos para los que quiere ser candidato(a).',
       fRunPick: 'Escoja primero Hombre o Mujer para ver los puestos.',
@@ -51,10 +53,12 @@
       propSent: '✓ ¡Gracias! Su propuesta fue recibida.', propFix: 'Puede cambiarla hasta que se acabe el tiempo.',
       propClosedTitle: 'Candidatos para este puesto', propClosedBody: 'Los líderes están confirmando los nombres propuestos.', propNone: 'Los líderes están confirmando los nombres…',
       propOpen: 'Propuestas abiertas', propOnScreen: 'Escriba un nombre en su teléfono',
-      nomTitle: 'Sus nominaciones', nomHelp: 'Para cada puesto puede nominar a una persona que le gustaría que corra. Si no sabe, deje «Nadie».',
+      nomTitle: 'Sus nominaciones', nomHelp: 'Para cada puesto puede nominar a una persona, o a nadie. Es opcional. Cuando envía una nominación, ya no se puede cambiar.',
+      nomSent: '✓ Enviada', nomConfirmQ: function (n) { return '¿Nominar a ' + n + '?'; }, nomConfirmBody: function (p) { return 'Para: ' + p + '. Después de enviarla, no se puede cambiar.'; }, nomConfirmYes: 'Sí, enviar',
+      nomsSkip: function (n) { return n + (n === 1 ? ' persona nominó' : ' personas nominaron') + ' para este puesto. Si empieza la votación sin cerrar las nominaciones, no se usarán.'; },
       nomNobody: 'Nadie / No sé', nomChoose: 'Escoger', nomChange: 'Cambiar', nomDone: 'Listo', nomSaved: '✓ Guardado',
       nomSaveFail: 'No se pudo guardar. Intente otra vez.', nomSearch: 'Buscar nombre…', nomNoMatch: 'Ningún nombre coincide.',
-      nomFor: 'Nominar para', nomMineBtn: 'Ver o cambiar mis nominaciones', nomCount: function (a, b) { return 'Mis nominaciones: ' + a + ' de ' + b; },
+      nomFor: 'Nominar para', nomMineBtn: 'Nominar o ver mis nominaciones', nomCount: function (a, b) { return 'Mis nominaciones: ' + a + ' de ' + b; },
       nomNoneOpen: 'Ya no hay nominaciones abiertas para usted.', projNoms: 'Al entrar, escoja sus nominaciones en el teléfono',
       incTitle: 'Su puesto actual', incAsk: 'Usted ocupa este puesto ahora. ¿Quiere que le consideren otra vez en esta elección?',
       incStay: 'Sí, quiero seguir', incLeave: 'No, pido que me retiren', incChange: 'Cambiar mi respuesta',
@@ -179,7 +183,7 @@
         pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
         notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
         badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
-        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.', notIncumbent: 'Ese puesto no aparece a su nombre.', alreadyConfirmed: 'Un líder ya confirmó su respuesta.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.', needStreet: 'Escriba la calle y el número de su casa.', needCity: 'Escriba la ciudad.', badState: 'El estado son 2 letras, por ejemplo FL.', badZip: 'El código postal tiene 5 números.', notIncumbent: 'Ese puesto no aparece a su nombre.', alreadyConfirmed: 'Un líder ya confirmó su respuesta.',
         roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
       },
       scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
@@ -203,7 +207,9 @@
       fPhoneKeep: function (d) { return 'Ends in ' + d + '. Leave blank to keep it.'; },
       fGender: 'I am a', fMan: 'Man', fWoman: 'Woman',
       fYouth: 'I belong to the Youth (Jóvenes)', fYouthHelp: 'Youth vote in the Youth list, not in the Men’s or Women’s lists.',
-      fAddress: 'Address', fAddressPh: 'Street, city', fAddressKeep: 'Leave blank to keep it.',
+      fAddress: 'Address', fAddressPh: 'Street, city', fAddressKeep: 'If you gave it before, you can leave it blank.',
+      fAddrHelp: 'The church uses it to mail you.', fStreet: 'Street and number', fStreetPh: '123 Main St', fApt: 'Apartment or unit (if any)',
+      fCity: 'City', fCityPh: 'Clermont', fState: 'State', fZip: 'ZIP code', fZipPh: '34711',
       fRun: 'Would you like to run for a position? (optional)',
       fRunHelp: 'Check the positions you want to be a candidate for.',
       fRunPick: 'Choose Man or Woman first to see the positions.',
@@ -232,10 +238,12 @@
       propSent: '✓ Thank you! Your proposal was received.', propFix: 'You can change it until time runs out.',
       propClosedTitle: 'Candidates for this position', propClosedBody: 'The leaders are confirming the proposed names.', propNone: 'The leaders are confirming the names…',
       propOpen: 'Proposals open', propOnScreen: 'Type a name on your phone',
-      nomTitle: 'Your nominations', nomHelp: 'For each position you may nominate one person you would like to see run. If you are not sure, leave “Nobody”.',
+      nomTitle: 'Your nominations', nomHelp: 'For each position you may nominate one person, or nobody. It is optional. Once you send a nomination, it cannot be changed.',
+      nomSent: '✓ Sent', nomConfirmQ: function (n) { return 'Nominate ' + n + '?'; }, nomConfirmBody: function (p) { return 'For: ' + p + '. Once sent, it cannot be changed.'; }, nomConfirmYes: 'Yes, send',
+      nomsSkip: function (n) { return n + (n === 1 ? ' person' : ' people') + ' nominated for this position. If you start the vote without closing nominations, they will not be used.'; },
       nomNobody: 'Nobody / Not sure', nomChoose: 'Choose', nomChange: 'Change', nomDone: 'Done', nomSaved: '✓ Saved',
       nomSaveFail: 'Could not save. Please try again.', nomSearch: 'Search a name…', nomNoMatch: 'No name matches.',
-      nomFor: 'Nominate for', nomMineBtn: 'See or change my nominations', nomCount: function (a, b) { return 'My nominations: ' + a + ' of ' + b; },
+      nomFor: 'Nominate for', nomMineBtn: 'Nominate or see my nominations', nomCount: function (a, b) { return 'My nominations: ' + a + ' of ' + b; },
       nomNoneOpen: 'There are no open nominations for you now.', projNoms: 'After signing in, choose your nominations on your phone',
       incTitle: 'Your current position', incAsk: 'You hold this position now. Would you like to be considered again in this election?',
       incStay: 'Yes, I want to stay', incLeave: 'No, please take me off', incChange: 'Change my answer',
@@ -356,7 +364,7 @@
         pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
         notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
         badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
-        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.', notIncumbent: 'That position is not under your name.', alreadyConfirmed: 'A leader already confirmed your answer.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.', needStreet: 'Type your street and house number.', needCity: 'Type the city.', badState: 'The state is 2 letters, for example FL.', badZip: 'The ZIP code has 5 digits.', notIncumbent: 'That position is not under your name.', alreadyConfirmed: 'A leader already confirmed your answer.',
         roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
       },
       scan: 'Scan to vote', scanReg: 'Scan to register',
@@ -377,12 +385,14 @@
     del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(PFX + k); } catch (e) {} }
   };
   var BOOT = window.BOOT || {};
+  var ADDR = [['ra1', 'street'], ['ra2', 'apt'], ['ra3', 'city'], ['ra4', 'state'], ['ra5', 'zip']];
+  function blankForm() { return { name: '', phone: '', gender: '', youth: false, street: '', apt: '', city: '', state: 'FL', zip: '', runFor: [] }; }
   var cfg = BOOT.config || {};
   var LOGO = '__LOGO__';
   var S = {
     lang: store.get('cv.lang') || cfg.default_language || 'es',
     screen: 'loading', sig: '',
-    reg: { positions: [], form: { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] }, token: null, member: null, result: null },
+    reg: { positions: [], form: blankForm(), token: null, member: null, result: null },
     voter: null, live: null, offset: 0, summary: null,
     sign: { name: '', digits: '', group: '', room: '' },
     staff: { token: store.get('cv.staff', true), role: store.get('cv.role', true), who: store.get('cv.who', true), can: JSON.parse(store.get('cv.can', true) || '[]'),
@@ -562,10 +572,10 @@
         incumbentCardHtml() + '<div class="card"><h2>' + esc(t().nomTitle) + '</h2><p class="hint">' + esc(t().nomHelp) + '</p><div id="nomMsg" class="msg" role="status"></div>';
       if (!list.length) h += '<p class="muted">' + esc(t().nomNoneOpen) + '</p>';
       list.forEach(function (p) {
-        var pick = mine[p.key];
-        h += '<button class="nomrow" data-action="nomPick" data-key="' + esc(p.key) + '"><span class="nomrow-body"><span class="listbadge">' + esc(p.lista) + '</span>' +
+        var pick = mine[p.key], locked = !!(S.nom.sent || {})[p.key];
+        h += '<button class="nomrow' + (locked ? ' locked' : '') + '" data-action="nomPick" data-key="' + esc(p.key) + '"' + (locked ? ' disabled' : '') + '><span class="nomrow-body"><span class="listbadge">' + esc(p.lista) + '</span>' +
           '<span class="nomrow-pos">' + esc(posName(p)) + '</span><span class="nomrow-pick' + (pick ? ' has' : '') + '">' + esc(pick || t().nomNobody) + '</span></span>' +
-          '<span class="nomrow-btn">' + esc(pick ? t().nomChange : t().nomChoose) + ' ›</span></button>';
+          '<span class="nomrow-btn">' + esc(locked ? t().nomSent : t().nomChoose + ' ›') + '</span></button>';
       });
       return h + '<button class="btn primary big" data-action="nomDone" style="margin-top:14px">' + esc(t().nomDone) + '</button></div>';
     },
@@ -641,7 +651,12 @@
       '<div class="field"><label>' + esc(t().fGender) + '</label>' + seg('gender', [['men', t().fMan], ['women', t().fWoman]], f.gender) + '</div>' +
       '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!f.youth + '" data-action="youth"><span class="box" aria-hidden="true"></span><span>' + esc(t().fYouth) + '</span></button>' +
       '<p class="hint">' + esc(t().fYouthHelp) + '</p></div>' +
-      field('ra', t().fAddress, textInput('ra', f.address, update ? '' : t().fAddressPh, 'text', ' autocapitalize="words"'), update ? t().fAddressKeep : '') +
+      '<fieldset class="addr"><legend>' + esc(t().fAddress) + '</legend><p class="hint">' + esc(update ? t().fAddressKeep : t().fAddrHelp) + '</p>' +
+      field('ra1', t().fStreet, textInput('ra1', f.street, t().fStreetPh, 'text', ' autocapitalize="words" autocomplete="address-line1"')) +
+      field('ra2', t().fApt, textInput('ra2', f.apt, '', 'text', ' autocomplete="address-line2"')) +
+      field('ra3', t().fCity, textInput('ra3', f.city, t().fCityPh, 'text', ' autocapitalize="words" autocomplete="address-level2"')) +
+      '<div class="addr-row">' + field('ra4', t().fState, textInput('ra4', f.state, 'FL', 'text', ' maxlength="2" autocapitalize="characters" autocomplete="address-level1"')) +
+      field('ra5', t().fZip, textInput('ra5', f.zip, t().fZipPh, 'text', ' inputmode="numeric" maxlength="5" autocomplete="postal-code"')) + '</div></fieldset>' +
       '<div class="field"><label>' + esc(t().fRun) + '</label><p class="hint">' + esc(t().fRunHelp) + '</p><div id="runs">' + runs + '</div></div>' +
       '<button class="btn primary" type="submit" id="regBtn">' + esc(update ? t().updSubmit : t().regSubmit) + '</button></form>' +
       '<button class="btn linkbtn" data-action="regHome">' + esc(t().back) + '</button></div>';
@@ -1037,7 +1052,7 @@
     var d = S.staff.data, nd = (d.nominations || {})[p.key] || { people: 0, top: [] }, open = d.meeting && d.meeting.open;
     return '<div class="card nomcard"><h3>' + esc(t().nomsCard) + '</h3><p class="center recv"><b id="nomPeople">' + nd.people + '</b> <span id="nomPeopleLbl">' + esc(t().nomPeople(nd.people)) + '</span></p>' +
       '<div id="nomTop">' + nomTopHtml(nd) + '</div>' +
-      (can('rounds') ? '<button class="btn primary big" data-action="closeNoms" data-key="' + esc(p.key) + '"' + (!open || running ? ' disabled' : '') + '>' + esc(t().closeNoms) + '</button>' : '') + '</div>';
+      (can('candidates') ? '<button class="btn primary big" data-action="closeNoms" data-key="' + esc(p.key) + '"' + (!open || running ? ' disabled' : '') + '>' + esc(t().closeNoms) + '</button>' : '') + '</div>';
   }
   function positionScreenHtml(key) {
     var st = S.staff, d = st.data, m = d.meeting, live = d.live || {}, r = live.round, p = summaryFor(key);
@@ -1077,7 +1092,7 @@
     }
     if (cfg.nominations_on_phone && (live.nomClosed || []).indexOf(key) < 0 && p.state !== 'done' && !(mine && running)) h += nomsCardHtml(p, running);
     h += candidatesCardHtml(p, running);
-    if (can('meeting') && !running && st.cands) {
+    if (can('manual') && !running && st.cands) {
       var act = st.cands.filter(function (c) { return c.state === 'active'; });
       if (act.length) {
         h += '<div class="card"><details class="manual"><summary>' + esc(t().manualTitle) + '</summary><p class="small muted" style="margin-top:8px">' + esc(t().manualHelp) + '</p>' +
@@ -1117,7 +1132,8 @@
       var secs = cfg.seconds_per_position || 30, open = m && m.open, redo = p.state === 'done';
       if (!cfg.nominations_on_phone) h += '<button class="btn secondary big propbtn" data-action="openProps" data-key="' + esc(p.key) + '"' + (!open || roundRunning ? ' disabled' : '') + '>' + esc(t().openProps(cfg.seconds_for_proposals || 30)) + '</button>';
       var sd = S.staff.data || {}, nomsWaiting = cfg.nominations_on_phone && p.state !== 'done' && ((sd.live && sd.live.nomClosed) || []).indexOf(p.key) < 0 && ((sd.nominations || {})[p.key] || {}).people > 0;
-      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : nomsWaiting ? t().whyNoms : !active.length ? t().whyCands : '';
+      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : !active.length ? t().whyCands : '';
+      if (!why && nomsWaiting) h += '<p class="why">' + esc(t().nomsSkip(((sd.nominations || {})[p.key] || {}).people)) + '</p>';
       h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
         (redo ? esc(t().revote(secs)) : '▶ ' + esc(t().startRound(secs))) + '</button>' + (why ? '<p class="why">' + esc(why) + '</p>' : '');
     }
@@ -1190,11 +1206,13 @@
     var d = S.staff.data;
     var h = '<div class="card">' + summaryHtml(d.summary) + '<button class="btn secondary" data-action="copy" style="margin-top:12px">' + esc(t().copy) + '</button><div id="copyBox"></div>' +
       '<button class="btn primary" data-action="acta" style="margin-top:10px">' + esc(t().actaBtn) + '</button></div>';
-    if (can('final')) {
+    if (can('publish')) {
       var pub = S.staff.ov && S.staff.ov.finalPublic;
       h += '<div class="card">' + (pub ? '<div class="msg ok">' + esc(t().published) + '</div>' : '') +
-        '<button class="btn ' + (pub ? 'secondary' : 'primary') + '" data-action="publishFinal" data-on="' + (pub ? '0' : '1') + '">' + esc(pub ? t().unpublish : t().publish) + '</button></div>' +
-        '<div class="card"><details><summary>' + esc(t().resetTitle) + '</summary><p class="small" style="margin-top:8px">' + esc(t().resetBody) + '</p>' +
+        '<button class="btn ' + (pub ? 'secondary' : 'primary') + '" data-action="publishFinal" data-on="' + (pub ? '0' : '1') + '">' + esc(pub ? t().unpublish : t().publish) + '</button></div>';
+    }
+    if (can('final')) {
+      h += '<div class="card"><details><summary>' + esc(t().resetTitle) + '</summary><p class="small" style="margin-top:8px">' + esc(t().resetBody) + '</p>' +
         '<div class="field"><input type="text" id="resetWord" autocomplete="off" autocapitalize="characters"></div>' +
         '<button class="btn danger" data-action="reset">' + esc(t().resetBtn) + '</button></details></div>';
     }
@@ -1314,7 +1332,7 @@
       tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false);
       if (cfg.nominations_on_phone && !S.nom && !S.nomLoading && S.live && S.live.open) {   // signed in earlier (page reopened): load the nominations card
         S.nomLoading = true;
-        call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = res; if (S.screen === 'wait' && (openNoms().length || incItems().length)) { stopTimers(); render(); } } });
+        call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = nomLoaded(res); if (S.screen === 'wait' && (openNoms().length || incItems().length)) { stopTimers(); render(); } } });
       }
     },
     noms: function () { schedulePoll(2500); },
@@ -1363,7 +1381,8 @@
   function bindRegForm(update) {
     var f = S.reg.form;
     digitsOnly('rp', 11);
-    [['rn', 'name'], ['rp', 'phone'], ['ra', 'address']].forEach(function (x) { $(x[0]).addEventListener('input', function () { f[x[1]] = $(x[0]).value; }); });
+    [['rn', 'name'], ['rp', 'phone']].concat(ADDR).forEach(function (x) { $(x[0]).addEventListener('input', function () { f[x[1]] = $(x[0]).value; }); });
+    digitsOnly('ra5', 5);
     $('regForm').addEventListener('submit', function (e) { e.preventDefault(); regSubmit(update); });
   }
 
@@ -1385,7 +1404,7 @@
       busyBtn('lookBtn');
       if (!res.ok) return setMsg(errText(res.code));
       S.reg.token = res.token; S.reg.member = res.member; S.reg.positions = res.positions;
-      S.reg.form = { name: res.member.name, phone: '', gender: res.member.gender, youth: res.member.youth, address: '', runFor: res.runFor };
+      S.reg.form = Object.assign(blankForm(), { name: res.member.name, gender: res.member.gender, youth: res.member.youth, runFor: res.runFor });
       go('regUpdate');
     });
   }
@@ -1394,14 +1413,15 @@
     if (!f.gender) return setMsg(errText('needGender'));
     var g = groupOf(f.gender, f.youth);
     var runFor = f.runFor.filter(function (k) { return S.reg.positions.some(function (p) { return p.key === k && allowed(p, g); }); });
-    var payload = { name: f.name, phone: f.phone, gender: f.gender === 'men' ? 'Hombre' : 'Mujer', youth: !!f.youth, address: f.address, runFor: runFor };
+    var payload = { name: f.name, phone: f.phone, gender: f.gender === 'men' ? 'Hombre' : 'Mujer', youth: !!f.youth, street: f.street, apt: f.apt, city: f.city, state: f.state, zip: f.zip, runFor: runFor };
+    if (update && !f.street && !f.city && !f.zip) { delete payload.street; delete payload.apt; delete payload.city; delete payload.state; delete payload.zip; }   // blank = keep
     busyBtn('regBtn', t().sending);
     var p = update ? call('memberUpdate', S.reg.token, payload) : call('publicRegister', payload);
     p.then(function (res) {
       busyBtn('regBtn');
       if (!res.ok) { if (res.code === 'sessionExpired') { S.flash = errText(res.code); return go('regLookup'); } return setMsg(errText(res.code)); }
       S.reg.result = { update: update, needsApproval: !!res.needsApproval, approved: !!res.approved };
-      S.reg.form = { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] };
+      S.reg.form = blankForm();
       S.reg.token = null; S.sign = { name: '', digits: '', group: '', room: '' };
       go('regDone');
     });
@@ -1453,7 +1473,7 @@
         S.nomLoading = true;
         call('voterNominationInfo', S.voter.token).then(function (res) {
           S.nomLoading = false;
-          if (res.ok) { S.nom = res; if (S.screen === 'wait' || S.screen === 'noms') { S.sig = null; stopTimers(); render(); } }
+          if (res.ok) { S.nom = nomLoaded(res); if (S.screen === 'wait' || S.screen === 'noms') { S.sig = null; stopTimers(); render(); } }
         });
       }
     }
@@ -1512,6 +1532,11 @@
     var closed = (S.live && S.live.nomClosed) || [];
     return S.nom.positions.filter(function (p) { return closed.indexOf(p.key) < 0; });
   }
+  function nomLoaded(res) {   // what the server already has was sent: it cannot be changed
+    res.sent = {};
+    Object.keys(res.mine || {}).forEach(function (k) { if (res.mine[k]) res.sent[k] = true; });
+    return res;
+  }
   function incItems() { return (S.nom && S.nom.incumbent) || []; }
   function incumbentCardHtml() {
     var items = incItems();
@@ -1554,18 +1579,25 @@
     };
     if (S.nom) return go2();
     call('voterNominationInfo', S.voter.token).then(function (res) {
-      if (res.ok) S.nom = res;
+      if (res.ok) S.nom = nomLoaded(res);
       if (!res.ok || (!res.on && !(res.incumbent || []).length)) { S.sig = null; return decideVoter(); }
       go2();
     });
   }
-  function saveNoms() {
-    var attempt = 0, sentMine = JSON.parse(JSON.stringify(S.nom.mine));
+  function saveNoms(onlyKey) {
+    var attempt = 0, sentMine = {};
+    sentMine[onlyKey] = S.nom.mine[onlyKey];   // one nomination at a time; once sent it cannot change
     var once = function () {
       attempt++;
       return call('voterSaveNominations', S.voter.token, sentMine).then(function (res) {
         var box = $('nomMsg');
-        if (res.ok) { if (box) { box.className = 'msg ok'; box.textContent = t().nomSaved; } return; }
+        if (res.ok) {
+          S.nom.sent = {}; Object.keys(res.mine || {}).forEach(function (k) { S.nom.sent[k] = true; });
+          S.nom.mine = Object.assign({}, S.nom.mine, res.mine || {});
+          if (S.screen === 'noms') { stopTimers(); render(); box = $('nomMsg'); }
+          if (box) { box.className = 'msg ok'; box.textContent = t().nomSaved; }
+          return;
+        }
         if ((res.code === 'network' || res.code === 'busy') && attempt < 5) return new Promise(function (ok) { setTimeout(ok, 300 + Math.random() * 600); }).then(once);
         if (res.code === 'removed' || res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (box) { box.className = 'msg bad'; box.textContent = t().nomSaveFail; }
@@ -1588,7 +1620,7 @@
           if (S.screen === 'nominate') { stopTimers(); render(); }
           return;
         }
-        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt + 4000) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
         busyBtn('propBtn');
         if (res.code === 'removed') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
@@ -1619,7 +1651,7 @@
           if (S.screen === 'round') { stopTimers(); render(); }
           return;
         }
-        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt + 4000) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
         busyBtn('voteBtn');
         if (res.code === 'removed') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
@@ -1730,7 +1762,7 @@
   function staffTick() {
     var left = tickCountdown();
     var d = S.staff.data, r = d && d.live && d.live.round;
-    if (!S.staff.projector && r && r.status === 'open' && serverNow() > r.endsAt + 6200 && !S.staff.closing && can('rounds')) {
+    if (!S.staff.projector && r && r.status === 'open' && serverNow() > r.endsAt + 1500 && !S.staff.closing && can('rounds')) {
       S.staff.closing = true;
       call('staffCloseRound', S.staff.token).then(function (res) {
         S.staff.closing = false;
@@ -1809,7 +1841,7 @@
         '<button class="btn ' + (danger ? 'danger' : 'primary') + '" id="mYes">' + esc(yesLabel || t().yes) + '</button>' +
         '<button class="btn secondary" id="mNo">' + esc(t().cancel) + '</button>';
       m.hidden = false;
-      var done = function (v) { m.hidden = true; resolve(v); };
+      var done = function (v) { m.hidden = true; $('modalBody').innerHTML = ''; resolve(v); };
       $('mYes').onclick = function () { done(true); };
       $('mNo').onclick = function () { done(false); };
       m.onclick = function (e) { if (e.target === m) done(false); };
@@ -1845,7 +1877,7 @@
       case 'reload': BOOT.page === 'register' ? startRegister() : (go('loading'), startVote()); break;
       case 'print': window.print(); break;
       // registration
-      case 'regHome': S.reg.form = { name: '', phone: '', gender: '', youth: false, address: '', runFor: [] }; go('regHome'); break;
+      case 'regHome': S.reg.form = blankForm(); go('regHome'); break;
       case 'regNew': go('regForm'); break;
       case 'regLookup': go('regLookup'); break;
       case 'youth': S.reg.form.youth = !S.reg.form.youth; el.setAttribute('aria-checked', String(S.reg.form.youth)); refreshRuns(); break;
@@ -1871,12 +1903,17 @@
         });
         break;
       case 'incChange': incItems().forEach(function (x) { if (x.id === id) x.editing = true; }); stopTimers(); render(); break;
-      case 'nomPick': S.nomPick = key; stopTimers(); S.screen = 'pick'; render(); window.scrollTo(0, 0); break;
+      case 'nomPick': if ((S.nom.sent || {})[key]) break; S.nomPick = key; stopTimers(); S.screen = 'pick'; render(); window.scrollTo(0, 0); break;
       case 'nomBack': stopTimers(); S.screen = 'noms'; render(); break;
       case 'nomSet':
         var ix = Number(el.getAttribute('data-i')), np = nomPosition(S.nomPick);
-        if (np) { S.nom.mine[np.key] = ix < 0 ? '' : S.nom.pool[ix].n; saveNoms(); }
-        stopTimers(); S.screen = 'noms'; render();
+        if (!np || ix < 0) { if (np) S.nom.mine[np.key] = ''; stopTimers(); S.screen = 'noms'; render(); break; }   // Nadie: nothing is sent
+        var who = S.nom.pool[ix].n;
+        confirmBox(t().nomConfirmQ(who), t().nomConfirmBody(posName(np)), t().nomConfirmYes).then(function (yes) {
+          if (!yes) return;
+          S.nom.mine[np.key] = who; saveNoms(np.key);
+          stopTimers(); S.screen = 'noms'; render();
+        });
         break;
       case 'nomDone': S.sig = null; stopTimers(); S.screen = 'wait'; render(); break;
       case 'voterOut': confirmBox(t().signOutQ, t().signOutBody, t().signOutVoter).then(function (y) { if (y) { forgetVoter(); go('loading'); startVote(); } }); break;
@@ -1964,9 +2001,8 @@
   });
 
   function refreshRuns() {
-    var keep = { name: ($('rn') || {}).value, phone: ($('rp') || {}).value, address: ($('ra') || {}).value };
     var f = S.reg.form;
-    if (keep.name != null) { f.name = keep.name; f.phone = keep.phone; f.address = keep.address; }
+    if ($('rn')) { f.name = $('rn').value; f.phone = $('rp').value; ADDR.forEach(function (x) { if ($(x[0])) f[x[1]] = $(x[0]).value; }); }
     render();
   }
   function keepEdit() {
@@ -2105,7 +2141,7 @@
   }
   function practiceStaff() {
     if (S.staff.token) return Promise.resolve(true);
-    return practiceLoad().then(function () { return call('staffSignIn', PR.box.pins.DIRECTOR_PIN); }).then(function (res) {
+    return practiceLoad().then(function () { return call('staffSignIn', PR.box.pins.PASTOR_PIN); }).then(function (res) {
       if (!res.ok) { practiceToast(errText(res.code)); return false; }
       var st = S.staff;
       st.token = res.token; st.role = res.role; st.who = res.who; st.can = res.can; st.tab = 'live'; st.data = null;

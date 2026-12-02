@@ -211,7 +211,7 @@ var APP = {
   UPDATE_SESSION_SECONDS: 20 * 60,
   ROSTER_CACHE_SECONDS: 20,
   REGISTRATIONS_PER_HOUR: 120,
-  GRACE_MS: 5000              // votes still accepted this long after the timer ends (phone delay and retries)
+  GRACE_MS: 0                 // no votes after the timer ends (Pastor's rule); leaders may add time before it ends
 };
 
 var TAB = {
@@ -225,12 +225,15 @@ var STAFF = [
   { prop: 'SECRETARY_PIN', role: 'secretary', who: 'Secretario(a)' },
   { prop: 'TREASURER_PIN', role: 'treasurer', who: 'Tesorero(a)' }
 ];
+// Who may do what (Pastor's rules, Dec 2 2026).
 var CAN = {
-  members: ['director', 'pastor', 'secretary', 'treasurer'],   // approve, add, edit members
-  rounds: ['director', 'pastor', 'secretary', 'treasurer'],    // start/stop the timer, show results
-  candidates: ['director', 'pastor', 'secretary', 'treasurer'], // add names, accept or decline proposed names
-  meeting: ['director', 'pastor'],                             // open/close the voting meeting
-  final: ['director']                                          // publish final results, reset
+  members: ['director', 'pastor', 'secretary', 'treasurer'],   // approve, add, edit members, Sacar
+  rounds: ['director', 'pastor', 'secretary', 'treasurer'],    // start the vote, add time, show the winner
+  publish: ['director', 'pastor', 'secretary', 'treasurer'],   // publish the list of winners
+  candidates: ['pastor'],                                      // close nominations, add a name, Acepta/No acepta, Sigue/No sigue, Retirar
+  meeting: ['director', 'pastor', 'secretary'],                // open/close the meeting, new room code
+  manual: ['pastor', 'secretary'],                             // a result by hand when the technology fails
+  final: ['director', 'pastor', 'secretary']                   // Borrar la votación
 };
 
 // Members tab columns (1-based)
@@ -378,9 +381,12 @@ function memberUpdate(token, form) {
     if (!m) return fail_('memberNotFound');
     form = form || {};
     if (!String(form.phone || '').replace(/\D/g, '')) form.phone = m.phone;   // blank = keep
-    if (!String(form.address || '').trim()) form.address = m.address;
+    var typed = addressFrom_(form);
+    if (typed.code) return fail_(typed.code);
+    form = { name: form.name, phone: form.phone, gender: form.gender, youth: form.youth, runFor: form.runFor, address: typed.address || m.address };   // blank = keep
     var v = validateMember_(form, false);
     if (v.code) return fail_(v.code);
+    if (!v.address) return fail_('needStreet');   // no address on file yet: the church needs it
     var members = loadMembers_();
     if (members.some(function (x) { return x.id !== m.id && x.full === v.full && x.last4 === v.last4; })) return fail_('alreadyRegistered');
 
@@ -758,7 +764,6 @@ function staffStartRound(token, posKey, tieOf) {
     } else {
       var list = candidatesFor_(p, loadCandidates_(), loadMembers_());
       if (list.some(function (c) { return c.state === 'proposed'; })) return fail_('pendingProposals');
-      if (nominationsWaiting_(p.key, live)) return fail_('nominationsOpen');
       names = list.filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
     }
     if (!names.length) return fail_('noCandidates');
@@ -1004,13 +1009,14 @@ function voterSaveNominations(token, picks) {
   Object.keys(picks && typeof picks === 'object' ? picks : {}).forEach(function (k) {
     var p = byKey[k], name = String(picks[k] || ''), x = byName[name];
     if (!p || closed.indexOf(k) >= 0 || !(p.who === 'all' || p.who === t.group)) return;
-    if (!name) { delete doc[k]; saved[k] = ''; return; }   // Nadie / No sé
+    if (doc[k]) return;                                     // already sent: a nomination cannot be changed
+    if (!name) return;                                      // Nadie / No sé: nothing to send
     if (!x || !nomEligible_(x, p.who) || takenFor_(p, name, elected)) return;
     if ((declined[k] || []).some(function (nm) { return isPerson_(nm, nameKeyTokens_(name)); })) return;   // that incumbent said no
     doc[k] = name; saved[k] = name;
   });
   P.setProperty(key, JSON.stringify({ p: doc }));
-  return { ok: true, saved: saved };
+  return { ok: true, saved: saved, mine: doc };
 }
 
 // Code holders: how many people nominated for each open position, and the top names (counts never go to phones).
@@ -1050,7 +1056,7 @@ function nominationsWaiting_(posKey, live) {
 function staffCloseNominations(token, posKey) {
   return withLock_(function () {
     var s = staff_(token);
-    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    if (!can_(s, 'candidates')) return fail_(s ? 'notAllowed' : 'staffExpired');
     var P = props_();
     var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
     if (!meeting || !meeting.open) return fail_('notOpen');
@@ -1140,7 +1146,7 @@ function staffShowResult(token, show) {
 function staffPublishFinal(token, publish) {
   return withLock_(function () {
     var s = staff_(token);
-    if (!can_(s, 'final')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    if (!can_(s, 'publish')) return fail_(s ? 'notAllowed' : 'staffExpired');
     props_().setProperty('FINAL_PUBLIC', publish ? '1' : '0');
     log_(s.who, publish ? 'Published final results' : 'Hid final results', '');
     return { ok: true };
@@ -1244,7 +1250,7 @@ function staffAllow(token, memberId) {
 function staffManualResult(token, posKey, names) {
   return withLock_(function () {
     var s = staff_(token);
-    if (!can_(s, 'meeting')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    if (!can_(s, 'manual')) return fail_(s ? 'notAllowed' : 'staffExpired');
     var live = readLive_();
     if (live && live.round && live.round.status === 'open') return fail_('roundRunning');
     var p = positionByKey_(posKey);
@@ -1534,6 +1540,18 @@ function parseWho_(v) {
 // Jóvenes vote only in the youth list (plus Todos); Caballeros/Damas by Hombre/Mujer.
 function groupOf_(gender, youth) { return youth ? 'youth' : (gender || ''); }
 
+// Street + apt + city + state + ZIP, as one line for the sheet. Empty when nothing was typed.
+function addressFrom_(form) {
+  var street = cleanCell_(form.street, 120), apt = cleanCell_(form.apt, 40), city = cleanCell_(form.city, 60);
+  var state = String(form.state == null ? '' : form.state).toUpperCase().replace(/[^A-Z]/g, ''), zip = String(form.zip == null ? '' : form.zip).replace(/\D/g, '');
+  if (!street && !apt && !city && !zip) return { address: '' };
+  if (!/\d/.test(street) || foldText_(street).replace(/[^a-z]/g, '').length < 2) return { code: 'needStreet' };
+  if (foldText_(city).replace(/[^a-z]/g, '').length < 2) return { code: 'needCity' };
+  if (!/^[A-Z]{2}$/.test(state)) return { code: 'badState' };
+  if (!/^\d{5}$/.test(zip.slice(0, 5)) || (zip.length !== 5 && zip.length !== 9)) return { code: 'badZip' };
+  return { address: street + (apt ? ', ' + apt : '') + ', ' + city + ', ' + state + ' ' + zip.slice(0, 5) };
+}
+
 function validateMember_(form, isPublic) {
   var name = cleanCell_(form.name, 80);
   var tokens = nameTokens_(name);
@@ -1542,9 +1560,12 @@ function validateMember_(form, isPublic) {
   if (isPublic ? ph.digits.length !== 10 : !(ph.digits.length === 4 || ph.digits.length >= 10)) return { code: 'badPhone' };
   var gender = parseGender_(form.gender);
   if (!gender) return { code: 'needGender' };
+  var addr = ('street' in form || 'city' in form || 'zip' in form) ? addressFrom_(form) : { address: cleanCell_(form.address, 200) };
+  if (addr.code) return { code: addr.code };
+  if (isPublic && !addr.address) return { code: 'needStreet' };   // the church keeps the full address for mailing
   return {
     name: name, full: tokens.join(' '), gender: gender, youth: form.youth === true || parseYes_(form.youth),
-    phone: formatPhone_(ph.digits), last4: ph.last4, address: cleanCell_(form.address, 200)
+    phone: formatPhone_(ph.digits), last4: ph.last4, address: addr.address
   };
 }
 
@@ -2176,7 +2197,6 @@ function weakPin_(pin) {
 var PRACTICE_ = {
   pins: { DIRECTOR_PIN: '111111', PASTOR_PIN: '222222', SECRETARY_PIN: '333333', TREASURER_PIN: '444444' },
   positions: [
-    ['Junta', 'Presidente(a)', 'President', 'Todos', 1],
     ['Junta', 'Secretario(a)', 'Secretary', 'Todos', 1],
     ['Junta', 'Sub-secretario(a)', 'Assistant Secretary', 'Todos', 1],
     ['Junta', 'Tesorero(a)', 'Treasurer', 'Todos', 1],
@@ -2202,7 +2222,7 @@ var PRACTICE_ = {
   ],
   // [title, name, phone, Hombre/Mujer, joven]
   people: [
-    ['Rev.', 'Samuel Ortega', '(352) 555-0101', 'Hombre', 'No'],
+    ['Hno.', 'Samuel Ortega', '(352) 555-0101', 'Hombre', 'No'],
     ['Hna.', 'Lucía Morales', '(352) 555-0102', 'Mujer', 'No'],
     ['Hna.', 'Elena Cruz', '(352) 555-0103', 'Mujer', 'No'],
     ['Hno.', 'Daniel Rivera', '(352) 555-0104', 'Hombre', 'No'],
@@ -2239,7 +2259,6 @@ var PRACTICE_ = {
   ],
   // current holders (made up), as the January list would be loaded
   incumbents: [
-    ['Junta', 'Presidente(a)', 'Rev. Samuel Ortega'],
     ['Junta', 'Secretario(a)', 'Hna. Lucía Morales'],
     ['Junta', 'Sub-secretario(a)', 'Hna. Elena Cruz'],
     ['Junta', 'Tesorero(a)', 'Hno. Daniel Rivera'],
@@ -2294,7 +2313,7 @@ function practiceSeed_() {
 
 function practiceStaff_() {
   if (practiceTok_ && staff_(practiceTok_)) return practiceTok_;
-  practiceTok_ = staffSignIn(PRACTICE_.pins.DIRECTOR_PIN).token;
+  practiceTok_ = staffSignIn(PRACTICE_.pins.PASTOR_PIN).token;   // the Pastor runs the election
   return practiceTok_;
 }
 function practiceMeeting_() { return JSON.parse(props_().getProperty('MEETING') || 'null'); }

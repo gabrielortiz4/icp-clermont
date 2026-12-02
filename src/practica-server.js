@@ -16,7 +16,6 @@
 var PRACTICE_ = {
   pins: { DIRECTOR_PIN: '111111', PASTOR_PIN: '222222', SECRETARY_PIN: '333333', TREASURER_PIN: '444444' },
   positions: [
-    ['Junta', 'Presidente(a)', 'President', 'Todos', 1],
     ['Junta', 'Secretario(a)', 'Secretary', 'Todos', 1],
     ['Junta', 'Sub-secretario(a)', 'Assistant Secretary', 'Todos', 1],
     ['Junta', 'Tesorero(a)', 'Treasurer', 'Todos', 1],
@@ -42,7 +41,7 @@ var PRACTICE_ = {
   ],
   // [title, name, phone, Hombre/Mujer, joven]
   people: [
-    ['Rev.', 'Samuel Ortega', '(352) 555-0101', 'Hombre', 'No'],
+    ['Hno.', 'Samuel Ortega', '(352) 555-0101', 'Hombre', 'No'],
     ['Hna.', 'Lucía Morales', '(352) 555-0102', 'Mujer', 'No'],
     ['Hna.', 'Elena Cruz', '(352) 555-0103', 'Mujer', 'No'],
     ['Hno.', 'Daniel Rivera', '(352) 555-0104', 'Hombre', 'No'],
@@ -79,7 +78,6 @@ var PRACTICE_ = {
   ],
   // current holders (made up), as the January list would be loaded
   incumbents: [
-    ['Junta', 'Presidente(a)', 'Rev. Samuel Ortega'],
     ['Junta', 'Secretario(a)', 'Hna. Lucía Morales'],
     ['Junta', 'Sub-secretario(a)', 'Hna. Elena Cruz'],
     ['Junta', 'Tesorero(a)', 'Hno. Daniel Rivera'],
@@ -134,7 +132,7 @@ function practiceSeed_() {
 
 function practiceStaff_() {
   if (practiceTok_ && staff_(practiceTok_)) return practiceTok_;
-  practiceTok_ = staffSignIn(PRACTICE_.pins.DIRECTOR_PIN).token;
+  practiceTok_ = staffSignIn(PRACTICE_.pins.PASTOR_PIN).token;   // the Pastor runs the election
   return practiceTok_;
 }
 function practiceMeeting_() { return JSON.parse(props_().getProperty('MEETING') || 'null'); }

@@ -71,15 +71,15 @@ try:
         expect(ph.locator("#pbarMsg")).to_contain_text("personas nominaron", timeout=10000)
         check("Simular: the sample congregation nominates", True)
 
-        # Leader: Junta Presidente(a)
+        # Leader (the practice leader is the Pastor): Presidenta de Damas, Carmen is the current one
         ph.locator("[data-pa=leader]").click()
-        ph.locator("[data-key='junta|presidente a']").first.click()
+        ph.locator("[data-key='damas|presidenta']").first.click()
         expect(ph.get_by_text("personas han nominado")).to_be_visible(timeout=10000)
         ph.get_by_role("button", name="Cerrar nominaciones y preguntar").click(); ph.locator("#mYes").click()
         expect(ph.get_by_role("button", name="Sigue ✓")).to_be_visible(timeout=15000)
         ph.get_by_role("button", name="Sigue ✓").click()
         expect(tv.get_by_text("Candidatos para este puesto")).to_be_visible(timeout=12000)
-        expect(tv.get_by_text("Rev. Samuel Ortega")).to_be_visible(timeout=12000)
+        expect(tv.get_by_text("Hna. Carmen Vega")).to_be_visible(timeout=12000)
         check("TV: confirmed names show; names still waiting for Acepta do not", tv.locator(".tv-names li").count() == 1)
         shot(tv, "04-tv-candidatos", full=False)
         for _ in range(25):
@@ -116,7 +116,7 @@ try:
         shot(tv, "08-tv-contando", full=False)
         expect(tv.locator(".tv-winner")).to_be_visible(timeout=30000)
         took = time.time() - t0
-        check(f"TV: winner up {took:.1f} s after time ran out (5 s grace for late votes)", took < 14)
+        check(f"TV: winner up {took:.1f} s after time ran out (no extra seconds)", took < 10)
         if tv.locator("#reveal").count():
             tv.wait_for_timeout(800); shot(tv, "09-tv-redoble", full=False)
         expect(tv.locator("#reveal")).to_have_count(0, timeout=15000)

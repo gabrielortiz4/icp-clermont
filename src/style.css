@@ -456,4 +456,11 @@ body.practice.projector #app{padding-bottom:0}
 .pp-person{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 12px;font:16px/1.25 inherit;cursor:pointer}
 .pp-person small{color:var(--muted);font-size:13px;margin-top:2px}
 #modalBody{max-height:88vh;overflow:auto}
+
+/* Full address (registration) */
+fieldset.addr{border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin:0 0 14px}
+fieldset.addr legend{font-weight:700;padding:0 6px}
+.addr-row{display:grid;grid-template-columns:5.5em 1fr;gap:10px}
+.nomrow.locked{opacity:.85;cursor:default}
+.nomrow.locked .nomrow-btn{color:var(--ok);font-weight:700}
 </style>
