@@ -103,7 +103,7 @@ var API_FUNCTIONS = ['getBoot', 'getRegisterInfo', 'publicRegister', 'memberLook
   'staffOpenMeeting', 'staffCloseMeeting', 'staffLive', 'staffStartRound', 'staffAddTime', 'staffStopNow',
   'staffCloseRound', 'staffShowResult', 'staffPublishFinal', 'staffReset',
   'staffNewRoomCode', 'staffPresent', 'staffKick', 'staffAllow', 'staffManualResult', 'staffApproveListed',
-  'voterNominationInfo', 'voterSaveNominations', 'staffCloseNominations'];
+  'voterNominationInfo', 'voterSaveNominations', 'staffCloseNominations', 'voterIncumbentAnswer'];
 
 function doPost(e) {
   var out;
@@ -132,7 +132,8 @@ function apiFunction_(name) {
     staffShowResult: staffShowResult, staffPublishFinal: staffPublishFinal, staffReset: staffReset,
     staffNewRoomCode: staffNewRoomCode, staffPresent: staffPresent, staffKick: staffKick, staffAllow: staffAllow,
     staffManualResult: staffManualResult, staffApproveListed: staffApproveListed,
-    voterNominationInfo: voterNominationInfo, voterSaveNominations: voterSaveNominations, staffCloseNominations: staffCloseNominations
+    voterNominationInfo: voterNominationInfo, voterSaveNominations: voterSaveNominations, staffCloseNominations: staffCloseNominations,
+    voterIncumbentAnswer: voterIncumbentAnswer
   }[name];
 }
 
@@ -451,7 +452,11 @@ function staffCandidates(token, posKey) {
   if (!s) return fail_('staffExpired');
   var p = positionByKey_(posKey);
   if (!p) return fail_('positionNotFound');
-  return { ok: true, position: publicPosition_(p), candidates: candidatesFor_(p, loadCandidates_(), loadMembers_()) };
+  var req = readIReq_();
+  return { ok: true, position: publicPosition_(p), candidates: candidatesFor_(p, loadCandidates_(), loadMembers_()).map(function (c) {
+    if (c.incumbent && req[c.id]) { c.request = req[c.id].a; c.requestAt = req[c.id].t; }
+    return c;
+  }) };
 }
 
 function staffAddCandidate(token, posKey, name) {
@@ -710,6 +715,7 @@ function mergeProposed_(p, groups, order, who) {
   var startId = maxSeq_(rows.map(function (c) { return c.id; }), 'C', 'LAST_CANDIDATE_ID');
   order.forEach(function (key) {
     var g = groups[key], c = byKey[key];
+    if (c && c.incumbent && c.state === 'withdrawn') { skipped.push(c.name); return; }   // the incumbent declined: not asked again
     names.push({ name: c ? c.name : g.name, count: g.count });
     if (c && (c.state === 'active' || c.state === 'proposed' || c.state === 'waiting')) return;   // already on the list
     if (c) { sheet_(TAB.candidates).getRange(rowOf[c.id], CC.source, 1, 3).setValues([['Propuesta · ' + g.count, 'Por confirmar', who + ' · ' + when]]); return; }   // declined earlier, proposed again
@@ -777,17 +783,31 @@ function voterNominationInfo(token) {
   var cfg = readConfig_();
   var live = readLive_();
   if (!live || !live.open || live.meetingId !== t.meetingId) return fail_('notOpen');
-  if (!cfg.nominations_on_phone) return { ok: true, on: false, positions: [], pool: [], mine: {} };
+  var cands = loadCandidates_(), req = readIReq_(), byKey = {};
+  positionsCached_().forEach(function (p) { byKey[p.key] = p; });
+  var m = memberById_(t.memberId);
+  var incumbent = (m ? incumbentsOf_(m, cands) : []).filter(function (c) { return byKey[c.posKey]; }).map(function (c) {
+    var p = byKey[c.posKey];
+    return { id: c.id, key: p.key, lista: p.lista, es: p.es, en: p.en, name: c.name, state: c.status, answer: req[c.id] ? req[c.id].a : '' };
+  });
+  if (!cfg.nominations_on_phone) return { ok: true, on: false, positions: [], pool: [], mine: {}, incumbent: incumbent };
   var closed = live.nomClosed || [];
-  var positions = positionsCached_().filter(function (p) { return (p.who === 'all' || p.who === t.group) && closed.indexOf(p.key) < 0; });
   var elected = electedNow_();
-  var pool = nominationPool_().map(function (x) {
-    var hits = elected.scope === 'off' ? [] : (elected.map[proposalKey_(x.n)] || []);
+  var poolRaw = nominationPool_(), declined = declinedIncumbents_(cands, req);
+  var positions = positionsCached_().filter(function (p) { return (p.who === 'all' || p.who === t.group) && closed.indexOf(p.key) < 0; }).map(function (p) {
+    var dl = declined[p.key];
+    if (!dl) return p;
+    var q = JSON.parse(JSON.stringify(p));
+    q.no = poolRaw.filter(function (x) { var xt = nameKeyTokens_(x.n); return dl.some(function (tk) { return sameName_(tk, xt); }); }).map(function (x) { return x.n; });   // said no to running again
+    return q;
+  });
+  var pool = poolRaw.map(function (x) {
+    var hits = elected.scope === 'off' ? [] : (elected.map[proposalKey_(x.n)] || []).filter(function (h) { return ruleApplies_(elected, h.lista); });
     return { n: x.n, g: x.g, y: x.y, e: hits.map(function (h) { return elected.scope === 'all' ? '*' : h.lista; }) };   // e: lists where this person already won
   });
   var mine = {};
   try { mine = (JSON.parse(props_().getProperty(nomKey_(t)) || '{}').p) || {}; } catch (e) { mine = {}; }
-  return { ok: true, on: true, positions: positions, pool: pool, mine: mine };
+  return { ok: true, on: true, positions: positions, pool: pool, mine: mine, incumbent: incumbent };
 }
 
 // No lock: each member's nominations live under their own scrambled key.
@@ -803,13 +823,14 @@ function voterSaveNominations(token, picks) {
   var closed = live.nomClosed || [], byKey = {}, byName = {};
   positionsCached_().forEach(function (p) { byKey[p.key] = p; });
   nominationPool_().forEach(function (x) { byName[x.n] = x; });
-  var P = props_(), key = nomKey_(t), doc = {}, elected = electedNow_(), saved = {};
+  var P = props_(), key = nomKey_(t), doc = {}, elected = electedNow_(), saved = {}, declined = declinedIncumbents_(loadCandidates_(), readIReq_());
   try { doc = (JSON.parse(P.getProperty(key) || '{}').p) || {}; } catch (e) { doc = {}; }
   Object.keys(picks && typeof picks === 'object' ? picks : {}).forEach(function (k) {
     var p = byKey[k], name = String(picks[k] || ''), x = byName[name];
     if (!p || closed.indexOf(k) >= 0 || !(p.who === 'all' || p.who === t.group)) return;
     if (!name) { delete doc[k]; saved[k] = ''; return; }   // Nadie / No sé
     if (!x || !nomEligible_(x, p.who) || takenFor_(p, name, elected)) return;
+    if ((declined[k] || []).some(function (tk) { return sameName_(tk, nameKeyTokens_(name)); })) return;   // that incumbent said no
     doc[k] = name; saved[k] = name;
   });
   P.setProperty(key, JSON.stringify({ p: doc }));
@@ -1086,7 +1107,7 @@ function staffReset(token, confirmText) {
     var all = P.getProperties();
     var keep = {};
     Object.keys(all).forEach(function (k) {
-      if (/^(RV_|ROUND_|AT_|F_|NM_|NOM_|PN_)/.test(k)) return;
+      if (/^(RV_|ROUND_|AT_|F_|NM_|NOM_|PN_|IREQ$)/.test(k)) return;
       if (/^(MEETING|ROUNDS|ROUND_SEQ|FINAL_PUBLIC|LIVE)$/.test(k)) return;
       keep[k] = all[k];
     });
@@ -1116,7 +1137,7 @@ function setup() {
     ['registration_open', 'Sí', 'Sí = members can register and update; No = registration closed'],
     ['seconds_per_position', 30, 'Seconds members have to vote on each position'],
     ['seconds_for_proposals', 30, 'Seconds members have to propose names for a position'],
-    ['one_position_per_person', 'lista', 'lista = someone elected in a list (e.g. Caballeros) leaves the other positions of that list; todas = leaves every other position; no = off'],
+    ['one_position_per_person', 'lista', 'lista = someone elected in a list (e.g. Caballeros) leaves the other positions of that list; a list name such as Junta (or Junta, Caballeros) = only in those lists; todas = leaves every other position; no = off'],
     ['nominations_on_phone', 'Sí', 'Sí = after signing in, members nominate one name per position from the member list; No = off'],
     ['min_nominations', 1, 'A nominated name needs at least this many nominations to be asked (Acepta / No acepta)']
   ]);
@@ -1257,6 +1278,7 @@ function carry_(next) {
     if (prev.kicked) next.kicked = prev.kicked;
     if (prev.codeAt) next.codeAt = prev.codeAt;
     if (prev.nomClosed) next.nomClosed = prev.nomClosed;
+    if (prev.incAt) next.incAt = prev.incAt;
   }
   return next;
 }
@@ -1546,8 +1568,15 @@ function readConfig_() {
   cfg.registration_open = /^(si|yes|y|s|true|1|abierto|open)$/.test(foldText_(cfg.registration_open));
   cfg.seconds_per_position = Math.max(5, Math.min(120, parseInt(cfg.seconds_per_position, 10) || 30));
   cfg.seconds_for_proposals = Math.max(5, Math.min(180, parseInt(cfg.seconds_for_proposals, 10) || 30));
+  cfg.one_position_per_person_raw = String(cfg.one_position_per_person == null ? '' : cfg.one_position_per_person);
   var one = foldText_(cfg.one_position_per_person);
-  cfg.one_position_per_person = /^(no|off|apagado|desactivado)$/.test(one) ? 'off' : (/^(toda|todas|todo|iglesia|all|church)/.test(one) ? 'all' : 'list');
+  cfg.one_position_lists = [];   // empty = every list; otherwise only these lists (e.g. "Junta")
+  if (/^(no|off|apagado|desactivado)$/.test(one)) cfg.one_position_per_person = 'off';
+  else if (/^(toda|todas|todo|iglesia|all|church)/.test(one)) cfg.one_position_per_person = 'all';
+  else {
+    cfg.one_position_per_person = 'list';
+    if (one && !/^(lista|listas|list|lists|si|yes)$/.test(one)) cfg.one_position_lists = String(cfg.one_position_per_person_raw).split(/[,;]/).map(foldText_).filter(Boolean);
+  }
   cfg.nominations_on_phone = !/^(no|n|false|0|off|apagado)$/.test(foldText_(cfg.nominations_on_phone));
   cfg.min_nominations = Math.max(1, Math.min(50, parseInt(cfg.min_nominations, 10) || 1));
   return cfg;
@@ -1615,6 +1644,7 @@ function candidatesFor_(p, cands, members, elected) {
     var state = took ? 'taken' : c.status === 'withdrawn' ? 'withdrawn' : c.status === 'proposed' ? 'proposed' :
       (c.member && (!m || m.status !== 'approved') ? 'waiting' : 'active');
     var out = { id: c.id, name: name, member: c.member, source: c.source, state: state };
+    if (isIncumbent_(c)) out.incumbent = true;
     if (took) out.takenBy = { lista: took.lista, es: took.es, en: took.en };
     return out;
   });
@@ -1626,7 +1656,7 @@ function electedNow_() {
   var C = cache_();
   var hit = C.get('ELECTED');
   if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
-  var scope = readConfig_().one_position_per_person, map = {};
+  var cfg1 = readConfig_(), scope = cfg1.one_position_per_person, lists = cfg1.one_position_lists || [], map = {};
   if (scope !== 'off') {
     buildSummary_(props_().getProperties()).forEach(function (p) {
       p.elected.forEach(function (name) {
@@ -1635,14 +1665,14 @@ function electedNow_() {
       });
     });
   }
-  var out = { scope: scope, map: map };
+  var out = { scope: scope, map: map, lists: lists };
   try { C.put('ELECTED', JSON.stringify(out), 60); } catch (e) { /* ignore */ }
   return out;
 }
 
 // The other position this name already won (same list, or anywhere when the setting says todas), or null.
 function takenFor_(p, name, elected) {
-  if (!elected || elected.scope === 'off') return null;
+  if (!elected || elected.scope === 'off' || !ruleApplies_(elected, p.lista)) return null;
   var hits = elected.map[proposalKey_(name)] || [];
   for (var i = 0; i < hits.length; i++) {
     if (hits[i].posKey === p.key) continue;
@@ -1650,6 +1680,55 @@ function takenFor_(p, name, elected) {
   }
   return null;
 }
+// With "Junta" in the setting, the rule only covers that list; people can still lead several ministries.
+function ruleApplies_(elected, lista) {
+  return !(elected.scope === 'list' && elected.lists && elected.lists.length && elected.lists.indexOf(foldText_(lista)) < 0);
+}
+function sameName_(a, b) { return a.length >= 2 && b.length >= 2 && (isSubset_(a, b) || isSubset_(b, a)); }
+function nameKeyTokens_(name) { return plainTokens_(nameTokens_(name)); }
+
+/* ------------------------------------------------------------------ */
+/* Incumbents (current holders, source "Actual …" in Candidatos)       */
+/* ------------------------------------------------------------------ */
+// They start as "Por confirmar": a code holder taps Sigue or No sigue before that position's vote.
+// From their phone they may ask to stay or to be taken off; the answer is a request, a leader confirms it.
+function isIncumbent_(c) { return /^actual|^current|^incumbent/i.test(String(c.source || '')); }
+function readIReq_() { try { return JSON.parse(props_().getProperty('IREQ') || '{}'); } catch (e) { return {}; } }
+// The incumbent rows that are this member (a couple row like "Hno. Frank y Hna. Millie Díaz" matches either one).
+function incumbentsOf_(m, cands) {
+  var mt = plainTokens_(m.tokens || nameTokens_(m.name));
+  return cands.filter(function (c) { return isIncumbent_(c) && sameName_(nameKeyTokens_(c.name), mt); });
+}
+// Per position, the incumbents who said no (confirmed, or asked): they are not offered in phone nominations.
+function declinedIncumbents_(cands, req) {
+  var out = {};
+  cands.forEach(function (c) {
+    if (isIncumbent_(c) && (c.status === 'withdrawn' || (req[c.id] && req[c.id].a === 'leave'))) (out[c.posKey] = out[c.posKey] || []).push(nameKeyTokens_(c.name));
+  });
+  return out;
+}
+function voterIncumbentAnswer(token, candidateId, answer) {
+  return withLock_(function () {
+    var t = verifyToken_(token);
+    if (!t) return fail_('sessionExpired');
+    var live = readLive_();
+    if (!live || !live.open || live.meetingId !== t.meetingId) return fail_('notOpen');
+    if (live.kicked && live.kicked.indexOf(t.memberId) >= 0) return fail_('removed');
+    var m = memberById_(t.memberId);
+    if (!m) return fail_('sessionExpired');
+    var c = incumbentsOf_(m, loadCandidates_()).filter(function (x) { return x.id === String(candidateId); })[0];
+    if (!c) return fail_('notIncumbent');
+    if (c.status !== 'proposed') return fail_('alreadyConfirmed');
+    var a = answer === 'stay' ? 'stay' : (answer === 'leave' ? 'leave' : '');
+    if (!a) return fail_('badBallot');
+    var P = props_(), req = readIReq_();
+    req[c.id] = { a: a, n: m.name, t: stamp_() };
+    P.setProperty('IREQ', JSON.stringify(req));
+    log_(m.name, 'Incumbent answer', c.name + ' (' + c.posKey + '): ' + (a === 'stay' ? 'wants to stay' : 'asks to be taken off'));
+    return { ok: true, answer: a };
+  });
+}
+
 function takenFail_(took) { return { ok: false, code: 'alreadyElected', takenBy: { lista: took.lista, es: took.es, en: took.en } }; }
 
 function activeNominations_(memberId) {
@@ -1691,6 +1770,7 @@ function setCandidateState_(s, candidateId, state) {
   sheet_(TAB.candidates).getRange(c.row, CC.status, 1, 2).setValues([[state, s.who + ' · ' + stamp_()]]);
   cache_().remove('CANDS');
   refreshNominees_(c.posKey);
+  if (isIncumbent_(c)) { var lv = readLive_(); if (lv) { lv.incAt = Date.now(); writeLive_(lv); } }   // the incumbent's phone refreshes their answer
   log_(s.who, state === 'Activo' ? (c.status === 'proposed' ? 'Accepted proposed name' : 'Restored candidate') :
     (c.status === 'proposed' ? 'Proposed name declined' : 'Withdrew candidate'), c.name + ' (' + c.id + ')');
   return { ok: true };

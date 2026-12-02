@@ -34,6 +34,9 @@ g.__mock.setRows('Members', [
   ['', 'Noemí Ramos', '(407) 555-2020', 'Mujer', 'No', '12 Oak St, Minneola', 'Pendiente'],
   ['', 'Marta Cruz', '(352) 555-3030', 'Mujer', 'No', '', 'Pendiente']
 ]);
+// Rosa is the current (2026) Vicepresidenta de Damas: an incumbent row, Por confirmar
+g.__mock.sheet('Candidates').rows.push(['C0901', 'Damas', 'Vicepresidenta', 'Hna. Rosa Martínez', '', 'Actual 2026', 'Por confirmar', 'Carga 2026']);
+g.CacheService.getScriptCache().remove('CANDS');
 g.__mock.setRows('Lista de miembros', [   // the church's member list: Marta (pending registration) and two men to nominate
   ['Hna. Marta Cruz', '', 'Mujer', ''], ['Hno. Tomás Vega', '', 'Hombre', 'No'], ['Hno. Luis Soto', '', 'Hombre', 'No']
 ]);

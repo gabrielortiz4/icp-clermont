@@ -368,6 +368,15 @@ body.projector .top{display:none}
 .nomopt.on::after{content:' ✓'}
 .nomopt.none{color:var(--muted);font-style:italic}
 .nomcard .namelist li .badge{margin-left:6px}
+
+/* Incumbents */
+.badge.b-gold{background:#f6ecd0;color:#7a5c10;border:1px solid #e4c96f}
+.ok-text{color:var(--ok);font-weight:700}
+.inccard{border:2px solid var(--gold)}
+.incitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.incitem:last-child{border-bottom:0}
+.incitem .row{gap:8px;flex-wrap:wrap}
+.incitem .row .btn{flex:1 1 140px}
 </style>
 </head>
 <body>
@@ -456,6 +465,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       nomSaveFail: 'No se pudo guardar. Intente otra vez.', nomSearch: 'Buscar nombre…', nomNoMatch: 'Ningún nombre coincide.',
       nomFor: 'Nominar para', nomMineBtn: 'Ver o cambiar mis nominaciones', nomCount: function (a, b) { return 'Mis nominaciones: ' + a + ' de ' + b; },
       nomNoneOpen: 'Ya no hay nominaciones abiertas para usted.', projNoms: 'Al entrar, escoja sus nominaciones en el teléfono',
+      incTitle: 'Su puesto actual', incAsk: 'Usted ocupa este puesto ahora. ¿Quiere que le consideren otra vez en esta elección?',
+      incStay: 'Sí, quiero seguir', incLeave: 'No, pido que me retiren', incChange: 'Cambiar mi respuesta',
+      incAnsStay: '✓ Usted pidió seguir. Un líder lo confirmará.', incAnsLeave: '✓ Usted pidió que le retiren. Un líder lo confirmará.',
+      incConfStay: 'Confirmado: usted sigue en la boleta.', incConfLeave: 'Confirmado: usted no correrá para este puesto.',
       sendVote: 'Enviar mi voto', voteSent: '✓ ¡Gracias por votar! Su voto fue recibido.',
       voteFix: '¿Se equivocó? Toque otro nombre y luego "Cambiar mi voto" antes de que se acabe el tiempo.',
       voteNotChanged: 'Todavía cuenta su voto anterior. Toque "Cambiar mi voto" para guardar el cambio.',
@@ -509,6 +522,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       closeNomsBody: 'Los nombres nominados pasan a «Por confirmar». Pregunte a cada persona si acepta. Después ya no se puede nominar para este puesto.',
       whyNoms: 'Primero cierre las nominaciones de este puesto.', nomTile: function (n) { return n + (n === 1 ? ' nominación' : ' nominaciones'); },
       stProposed: 'Por confirmar', stTaken: function (pos) { return 'Ya elegido(a): ' + pos; },
+      incStays: 'Sigue ✓', incLeaves: 'No sigue ✕', reqStay: 'Pidió seguir', reqLeave: 'Pidió que le retiren', srcIncumbent: function (s) { return s; },
       takenAt: function (pos) { return 'Esa persona ya fue elegida como ' + pos + '. Una persona, un puesto.'; }, accept: 'Acepta ✓', decline: 'No acepta ✕', srcProp: function (n) { return 'Propuesto por ' + n; },
       whyPending: function (n) { return 'Falta confirmar ' + n + (n === 1 ? ' nombre propuesto.' : ' nombres propuestos.'); },
       candidates: 'Candidatos', noCands: 'Todavía no hay candidatos para este puesto.',
@@ -570,7 +584,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
         notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
         badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
-        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.', notIncumbent: 'Ese puesto no aparece a su nombre.', alreadyConfirmed: 'Un líder ya confirmó su respuesta.',
         roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
       },
       scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
@@ -628,6 +642,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       nomSaveFail: 'Could not save. Please try again.', nomSearch: 'Search a name…', nomNoMatch: 'No name matches.',
       nomFor: 'Nominate for', nomMineBtn: 'See or change my nominations', nomCount: function (a, b) { return 'My nominations: ' + a + ' of ' + b; },
       nomNoneOpen: 'There are no open nominations for you now.', projNoms: 'After signing in, choose your nominations on your phone',
+      incTitle: 'Your current position', incAsk: 'You hold this position now. Would you like to be considered again in this election?',
+      incStay: 'Yes, I want to stay', incLeave: 'No, please take me off', incChange: 'Change my answer',
+      incAnsStay: '✓ You asked to stay. A leader will confirm it.', incAnsLeave: '✓ You asked to be taken off. A leader will confirm it.',
+      incConfStay: 'Confirmed: you stay on the ballot.', incConfLeave: 'Confirmed: you will not run for this position.',
       sendVote: 'Send my vote', voteSent: '✓ Thank you for voting! Your vote was received.',
       voteFix: 'Wrong name? Tap another name, then "Change my vote" before time runs out.',
       voteNotChanged: 'Your earlier vote still counts. Tap "Change my vote" to save the change.',
@@ -679,6 +697,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       closeNomsBody: 'Nominated names move to “To confirm”. Ask each person if they accept. After this, nobody can nominate for this position.',
       whyNoms: 'First close nominations for this position.', nomTile: function (n) { return n + (n === 1 ? ' nomination' : ' nominations'); },
       stProposed: 'To confirm', stTaken: function (pos) { return 'Already elected: ' + pos; },
+      incStays: 'Stays ✓', incLeaves: 'Steps down ✕', reqStay: 'Asked to stay', reqLeave: 'Asked to be taken off', srcIncumbent: function (s) { return s.replace(/^Actual/i, 'Current'); },
       takenAt: function (pos) { return 'That person was already elected as ' + pos + '. One person, one position.'; }, accept: 'Accepts ✓', decline: 'Declines ✕', srcProp: function (n) { return 'Proposed by ' + n; },
       whyPending: function (n) { return n + (n === 1 ? ' proposed name still needs' : ' proposed names still need') + ' an answer.'; },
       candidates: 'Candidates', noCands: 'No candidates for this position yet.',
@@ -738,7 +757,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
         notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
         badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
-        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.', notIncumbent: 'That position is not under your name.', alreadyConfirmed: 'A leader already confirmed your answer.',
         roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
       },
       scan: 'Scan to vote', scanReg: 'Scan to register',
@@ -922,6 +941,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         h += '<div class="card center"><div class="spinner" style="margin:6px auto 14px"></div><h2>' + esc(t().waitTitle) + '</h2><p class="muted">' + esc(t().waitBody) + '</p></div>';
         if (r && r.status === 'closed') h += '<p class="muted center small">' + esc(t().closedRound(listLabel(r) + ' · ' + posName(r))) + '</p>';
       }
+      h += incumbentCardHtml();   // their current position: the question, their answer, or the leader's confirmation
       var nomList = openNoms();
       if (nomList.length) {
         var chosen = nomList.filter(function (p) { return S.nom.mine[p.key]; }).length;
@@ -932,7 +952,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     noms: function () {
       var V = S.voter, list = openNoms(), mine = (S.nom && S.nom.mine) || {};
       var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
-        '<div class="card"><h2>' + esc(t().nomTitle) + '</h2><p class="hint">' + esc(t().nomHelp) + '</p><div id="nomMsg" class="msg" role="status"></div>';
+        incumbentCardHtml() + '<div class="card"><h2>' + esc(t().nomTitle) + '</h2><p class="hint">' + esc(t().nomHelp) + '</p><div id="nomMsg" class="msg" role="status"></div>';
       if (!list.length) h += '<p class="muted">' + esc(t().nomNoneOpen) + '</p>';
       list.forEach(function (p) {
         var pick = mine[p.key];
@@ -1466,18 +1486,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var active = list.filter(function (c) { return c.state === 'active'; });
     var pending = list.filter(function (c) { return c.state === 'proposed'; }).length;
     if (!list.length) h += '<p class="muted">' + esc(t().noCands) + '</p>';
-    var rank = function (c) { return c.state === 'proposed' ? 0 : c.state === 'taken' ? 2 : 1; };
+    var rank = function (c) { return c.state === 'proposed' ? (c.incumbent ? 0 : 0.5) : c.state === 'taken' ? 2 : 1; };
     list.slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (c) {
       var badge = c.state === 'active' ? 'b-ok' : (c.state === 'withdrawn' || c.state === 'taken') ? 'b-mut' : 'b-warn';
       var lbl = c.state === 'active' ? t().stActive : c.state === 'withdrawn' ? t().stWithdrawn : c.state === 'proposed' ? t().stProposed :
         c.state === 'taken' ? t().stTaken(posName(c.takenBy || {})) : t().stWaiting;
       var prop = /^Propuesta/.test(c.source || '') ? (Number(String(c.source).replace(/\D+/g, '')) || 1) : 0;
-      var src = prop ? t().srcProp(prop) : (c.source === 'Registro' ? t().srcReg : t().srcFloor);
+      var src = c.incumbent ? t().srcIncumbent(c.source) : prop ? t().srcProp(prop) : (c.source === 'Registro' ? t().srcReg : t().srcFloor);
+      var req = c.incumbent && c.request ? '<span class="badge ' + (c.request === 'stay' ? 'b-ok' : 'b-warn') + '">' + esc(c.request === 'stay' ? t().reqStay : t().reqLeave) + '</span>' : '';
       var btn = !can('candidates') || c.state === 'waiting' || c.state === 'taken' ? '' : c.state === 'proposed' ?
-        '<span class="answer"><button class="mini solid ok" data-action="accept" data-id="' + esc(c.id) + '">' + esc(t().accept) + '</button><button class="mini" data-action="decline" data-id="' + esc(c.id) + '">' + esc(t().decline) + '</button></span>' :
+        '<span class="answer"><button class="mini solid ok" data-action="accept" data-id="' + esc(c.id) + '">' + esc(c.incumbent ? t().incStays : t().accept) + '</button><button class="mini" data-action="decline" data-id="' + esc(c.id) + '">' + esc(c.incumbent ? t().incLeaves : t().decline) + '</button></span>' :
         '<button class="mini" data-action="' + (c.state === 'active' ? 'withdraw' : 'restore') + '" data-id="' + esc(c.id) + '">' + esc(c.state === 'active' ? t().withdraw : t().restore) + '</button>';
       h += '<div class="member' + (c.state === 'proposed' ? ' proposed' : c.state === 'taken' ? ' taken' : '') + '"><div><div class="nm"' + (c.state === 'withdrawn' || c.state === 'taken' ? ' style="text-decoration:line-through;opacity:.7"' : '') + '>' + esc(c.name) + '</div>' +
-        '<span class="badge ' + badge + '">' + esc(lbl) + '</span><span class="badge b-mut">' + esc(src) + '</span></div>' + btn + '</div>';
+        '<span class="badge ' + badge + '">' + esc(lbl) + '</span><span class="badge ' + (c.incumbent ? 'b-gold' : 'b-mut') + '">' + esc(src) + '</span>' + req + '</div>' + btn + '</div>';
     });
     if (can('candidates')) {
       h += '<div class="field" style="margin-top:12px"><label for="addName">' + esc(t().addName) + '</label><div class="inline">' +
@@ -1653,7 +1674,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false);
       if (cfg.nominations_on_phone && !S.nom && !S.nomLoading && S.live && S.live.open) {   // signed in earlier (page reopened): load the nominations card
         S.nomLoading = true;
-        call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = res; if (S.screen === 'wait' && openNoms().length) { stopTimers(); render(); } } });
+        call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = res; if (S.screen === 'wait' && (openNoms().length || incItems().length)) { stopTimers(); render(); } } });
       }
     },
     noms: function () { schedulePoll(2500); },
@@ -1784,6 +1805,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = r.kind === 'nominate' ? 'nominate' : 'round';
     var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open + '|' + (live.nominees ? live.nominees.join(',') : '');
     var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
+    if (S.nom && incItems().length && !S.nomLoading) {   // a leader confirmed an incumbent: refresh this phone's answer
+      var incAt = live.incAt || 0, firstSeen = S.nomIncAt === undefined;
+      var changed = !firstSeen && incAt !== S.nomIncAt;
+      S.nomIncAt = incAt;
+      if (changed) {
+        S.nomLoading = true;
+        call('voterNominationInfo', S.voter.token).then(function (res) {
+          S.nomLoading = false;
+          if (res.ok) { S.nom = res; if (S.screen === 'wait' || S.screen === 'noms') { S.sig = null; stopTimers(); render(); } }
+        });
+      }
+    }
     if (screen === 'wait' && live.open !== false && (S.screen === 'noms' || S.screen === 'pick')) {
       var ns = (live.nomClosed || []).join(',');
       if (S.screen === 'noms' && S.nomSig !== undefined && ns !== S.nomSig) { S.nomSig = ns; stopTimers(); render(); return; }   // a position just closed: drop it from the list
@@ -1839,9 +1872,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var closed = (S.live && S.live.nomClosed) || [];
     return S.nom.positions.filter(function (p) { return closed.indexOf(p.key) < 0; });
   }
+  function incItems() { return (S.nom && S.nom.incumbent) || []; }
+  function incumbentCardHtml() {
+    var items = incItems();
+    if (!items.length) return '';
+    return '<div class="card inccard"><h3>' + esc(t().incTitle) + '</h3>' + items.map(function (it) {
+      var h = '<div class="incitem"><span class="listbadge">' + esc(it.lista) + '</span><div class="nomrow-pos">' + esc(posName(it)) + '</div>';
+      if (it.state === 'active') return h + '<p class="ok-text">' + esc(t().incConfStay) + '</p></div>';
+      if (it.state === 'withdrawn') return h + '<p class="muted">' + esc(t().incConfLeave) + '</p></div>';
+      if (it.answer && !it.editing) return h + '<p class="ok-text">' + esc(it.answer === 'stay' ? t().incAnsStay : t().incAnsLeave) + '</p>' +
+        '<button class="btn linkbtn" data-action="incChange" data-id="' + esc(it.id) + '">' + esc(t().incChange) + '</button></div>';
+      return h + '<p>' + esc(t().incAsk) + '</p><div class="row"><button class="btn primary" data-action="incAns" data-id="' + esc(it.id) + '" data-val="stay">' + esc(t().incStay) + '</button>' +
+        '<button class="btn secondary" data-action="incAns" data-id="' + esc(it.id) + '" data-val="leave">' + esc(t().incLeave) + '</button></div></div>';
+    }).join('') + '</div>';
+  }
   function nomPosition(key) { return S.nom ? S.nom.positions.filter(function (p) { return p.key === key; })[0] : null; }
   function nomEligible(x, p) {
     if (x.e && (x.e.indexOf('*') >= 0 || x.e.indexOf(p.lista) >= 0)) return false;   // already elected in this list
+    if (p.no && p.no.indexOf(x.n) >= 0) return false;   // the incumbent said no to running again
     if (p.who === 'all') return true;
     if (p.who === 'youth') return x.y !== false;
     if (x.y === true) return false;
@@ -1861,13 +1909,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function showNoms(auto) {
     var go2 = function () {
-      if (!openNoms().length) { if (!auto) setMsg(t().nomNoneOpen); else { S.sig = null; decideVoter(); } return; }
+      if (!openNoms().length && !incItems().length) { if (!auto) setMsg(t().nomNoneOpen); else { S.sig = null; decideVoter(); } return; }
       stopTimers(); S.screen = 'noms'; render(); window.scrollTo(0, 0);
     };
     if (S.nom) return go2();
     call('voterNominationInfo', S.voter.token).then(function (res) {
       if (res.ok) S.nom = res;
-      if (!res.ok || !res.on) { S.sig = null; return decideVoter(); }
+      if (!res.ok || (!res.on && !(res.incumbent || []).length)) { S.sig = null; return decideVoter(); }
       go2();
     });
   }
@@ -2170,6 +2218,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       case 'pick': pick(el); break;
       case 'sendVote': sendVote(); break;
       case 'noms': showNoms(false); break;
+      case 'incAns':
+        var ansVal = el.getAttribute('data-val');
+        el.disabled = true;
+        call('voterIncumbentAnswer', S.voter.token, id, ansVal).then(function (res) {
+          var it = incItems().filter(function (x) { return x.id === id; })[0];
+          if (res.ok && it) { it.answer = res.answer; it.editing = false; }
+          else if (res.code === 'alreadyConfirmed') { S.nom = null; return showNoms(false); }
+          else if (res.code === 'removed' || res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
+          stopTimers(); render();
+          if (!res.ok) setMsg(errText(res.code));
+        });
+        break;
+      case 'incChange': incItems().forEach(function (x) { if (x.id === id) x.editing = true; }); stopTimers(); render(); break;
       case 'nomPick': S.nomPick = key; stopTimers(); S.screen = 'pick'; render(); window.scrollTo(0, 0); break;
       case 'nomBack': stopTimers(); S.screen = 'noms'; render(); break;
       case 'nomSet':

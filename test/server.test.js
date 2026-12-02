@@ -579,6 +579,54 @@ test('phone nominations: one name per position from the member list, leaders clo
   same(g.voterNominationInfo(pedro).on, false);
 });
 
+test('incumbents: Por confirmar until a code holder taps Sigue or No sigue; only they can ask from their phone', () => {
+  const ctx = ready(); const { g, PA, TR } = ctx;
+  g.__mock.setRows('Candidates', [
+    ['C0901', 'Damas', 'Vicepresidenta', 'Hna. Ana Torres', '', 'Actual 2026', 'Por confirmar', 'Carga 2026'],
+    ['C0902', 'General', 'Líder de los Niños', 'Hno. Pedro Muñoz', '', 'Actual 2026', 'Por confirmar', 'Carga 2026'],
+    ['C0903', 'General', 'Obreros', 'Hno. Samuel y Hna. Iris Cruz', '', 'Actual 2026', 'Por confirmar', 'Carga 2026']
+  ]);
+  g.__mock.advance(61);
+  const { sign } = meeting(ctx);
+  const DVP = 'damas|vicepresidenta';
+  const ana = sign('Ana Torres', '1234', 'women').token, pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
+  same(g.voterNominationInfo(ana).incumbent.map((x) => [x.es, x.state, x.answer]), [['Vicepresidenta', 'proposed', '']], 'Ana sees her current position');
+  same(g.voterNominationInfo(samuel).incumbent.map((x) => x.name), ['Hno. Samuel y Hna. Iris Cruz'], 'a couple row matches either spouse');
+  assert.strictEqual(code(g.voterIncumbentAnswer(samuel, 'C0901', 'leave')), 'notIncumbent', 'only the person in that position can ask');
+  assert.ok(g.voterIncumbentAnswer(ana, 'C0901', 'leave').ok);
+  const c1 = g.staffCandidates(TR, DVP).candidates.find((c) => c.id === 'C0901');
+  same([c1.incumbent, c1.state, c1.request], [true, 'proposed', 'leave'], 'leaders see her request; it is not final yet');
+  const dvp = g.voterNominationInfo(ana).positions.find((p) => p.key === DVP);
+  assert.ok(dvp.no.includes('Ana Torres'), 'she is not offered in phone nominations for that position');
+  same(g.voterSaveNominations(ana, { [DVP]: 'Ana Torres' }).saved, {});
+  assert.strictEqual(code(g.staffStartRound(TR, DVP)), 'pendingProposals', 'the vote waits for Sigue / No sigue');
+  assert.ok(g.staffSetCandidate(PA, 'C0901', false).ok, 'No sigue');
+  same(g.staffCandidates(TR, DVP).candidates[0].state, 'withdrawn');
+  assert.strictEqual(code(g.voterIncumbentAnswer(ana, 'C0901', 'stay')), 'alreadyConfirmed', 'after a leader confirms, the phone cannot change it');
+  same(g.voterNominationInfo(ana).incumbent[0].state, 'withdrawn', 'her phone shows it confirmed');
+  assert.ok(g.voterIncumbentAnswer(pedro, 'C0902', 'stay').ok);
+  assert.ok(g.staffSetCandidate(TR, 'C0902', true).ok, 'Sigue');
+  same(g.staffCandidates(TR, KEY.kids).candidates.map((c) => [c.name, c.state, c.request]), [['Hno. Pedro Muñoz', 'active', 'stay']]);
+  assert.ok(g.staffStartRound(TR, KEY.kids).ok, 'answered: the vote can start');
+});
+
+test('one person, one position can be limited to named lists (e.g. Junta)', () => {
+  const ctx = ready(); const { g, TR } = ctx;
+  const { sign } = meeting(ctx);
+  const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
+  const VP = 'caballeros|vicepresidente';
+  addCands(ctx, KEY.cabPres, ['Hno. Luis Soto']);
+  addCands(ctx, VP, ['Hno. Luis Soto', 'Hno. Otro Nombre']);
+  addCands(ctx, KEY.kids, ['Hno. Luis Soto', 'Hno. Tercer Nombre']);
+  const cfg = g.__mock.sheet('Config').rows.find((r) => r[0] === 'one_position_per_person');
+  cfg[1] = 'General'; g.__mock.advance(61);
+  runRound(ctx, KEY.cabPres, [[pedro, [0]], [samuel, [0]]]);
+  same(g.staffCandidates(TR, VP).candidates.find((c) => /Luis/.test(c.name)).state, 'active', 'the rule covers only General: he may still run for another Caballeros position');
+  cfg[1] = 'Caballeros, Damas'; g.__mock.advance(61);
+  same(g.staffCandidates(TR, VP).candidates.find((c) => /Luis/.test(c.name)).state, 'taken', 'Caballeros listed: crossed off');
+  same(g.staffCandidates(TR, KEY.kids).candidates.find((c) => /Luis/.test(c.name)).state, 'active', 'another list is never touched');
+});
+
 test('only the four code holders can start the countdown', () => {
   const ctx = ready(); const { g } = ctx;
   const { sign } = meeting(ctx);

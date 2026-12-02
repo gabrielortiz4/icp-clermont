@@ -360,4 +360,13 @@ body.projector .top{display:none}
 .nomopt.on::after{content:' ✓'}
 .nomopt.none{color:var(--muted);font-style:italic}
 .nomcard .namelist li .badge{margin-left:6px}
+
+/* Incumbents */
+.badge.b-gold{background:#f6ecd0;color:#7a5c10;border:1px solid #e4c96f}
+.ok-text{color:var(--ok);font-weight:700}
+.inccard{border:2px solid var(--gold)}
+.incitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.incitem:last-child{border-bottom:0}
+.incitem .row{gap:8px;flex-wrap:wrap}
+.incitem .row .btn{flex:1 1 140px}
 </style>

@@ -354,6 +354,25 @@ try:
     check("after every answer the vote can start", True)
     shot(adm, "20g-lideres-confirmados")
 
+    # ---------------- Incumbent: Rosa holds Vicepresidenta de Damas (2026) ----------------
+    expect(rosa.get_by_text("Su puesto actual")).to_be_visible(timeout=10000)
+    shot(rosa, "22a-telefono-puesto-actual")
+    rosa.get_by_role("button", name="No, pido que me retiren").click()
+    expect(rosa.get_by_text("Usted pidió que le retiren")).to_be_visible(timeout=10000)
+    check("only the incumbent sees the question, and can ask to be taken off", pedro.get_by_text("Su puesto actual").count() == 0)
+    adm.locator(".backbtn").click()
+    adm.locator("[data-key='damas|vicepresidenta']").first.click()
+    irow = adm.locator(".member", has_text="Hna. Rosa Martínez")
+    expect(irow.get_by_text("Pidió que le retiren")).to_be_visible(timeout=10000)
+    check("leaders see Actual 2026, her request, and Sigue / No sigue", irow.get_by_text("Actual 2026").count() == 1 and irow.get_by_role("button", name="Sigue ✓").count() == 1)
+    check("her vote waits until a leader answers", adm.get_by_role("button", name=re.compile("Empezar la votación")).is_disabled())
+    shot(adm, "22b-lideres-actual")
+    irow.get_by_role("button", name="No sigue ✕").click()
+    expect(irow.get_by_text("Retirado")).to_be_visible(timeout=8000)
+    expect(rosa.get_by_text("Confirmado: usted no correrá para este puesto")).to_be_visible(timeout=15000)
+    check("No sigue: her phone shows it confirmed", True)
+    shot(rosa, "22c-telefono-confirmado")
+
     # ---------------- Who signed in, Sacar, new room code ----------------
     adm.locator(".backbtn").click()
     adm.get_by_role("button", name="Ver quién entró").click()
