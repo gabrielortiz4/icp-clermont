@@ -102,7 +102,8 @@ var API_FUNCTIONS = ['getBoot', 'getRegisterInfo', 'publicRegister', 'memberLook
   'staffSetStatus', 'staffUnlock', 'staffCandidates', 'staffAddCandidate', 'staffSetCandidate',
   'staffOpenMeeting', 'staffCloseMeeting', 'staffLive', 'staffStartRound', 'staffAddTime', 'staffStopNow',
   'staffCloseRound', 'staffShowResult', 'staffPublishFinal', 'staffReset',
-  'staffNewRoomCode', 'staffPresent', 'staffKick', 'staffAllow', 'staffManualResult', 'staffApproveListed'];
+  'staffNewRoomCode', 'staffPresent', 'staffKick', 'staffAllow', 'staffManualResult', 'staffApproveListed',
+  'voterNominationInfo', 'voterSaveNominations', 'staffCloseNominations'];
 
 function doPost(e) {
   var out;
@@ -130,7 +131,8 @@ function apiFunction_(name) {
     staffAddTime: staffAddTime, staffStopNow: staffStopNow, staffCloseRound: staffCloseRound,
     staffShowResult: staffShowResult, staffPublishFinal: staffPublishFinal, staffReset: staffReset,
     staffNewRoomCode: staffNewRoomCode, staffPresent: staffPresent, staffKick: staffKick, staffAllow: staffAllow,
-    staffManualResult: staffManualResult, staffApproveListed: staffApproveListed
+    staffManualResult: staffManualResult, staffApproveListed: staffApproveListed,
+    voterNominationInfo: voterNominationInfo, voterSaveNominations: voterSaveNominations, staffCloseNominations: staffCloseNominations
   }[name];
 }
 
@@ -496,7 +498,7 @@ function staffOpenMeeting(token) {
     var code = String(1000 + Math.floor(Math.random() * 9000));
     meeting = { id: newId_().slice(0, 12), code: code, open: true, openedAt: stamp_(), by: s.who };
     var all = P.getProperties(), keep = {};
-    Object.keys(all).forEach(function (k) { if (k.indexOf('AT_') !== 0) keep[k] = all[k]; });
+    Object.keys(all).forEach(function (k) { if (k.indexOf('AT_') !== 0 && k.indexOf('PN_') !== 0) keep[k] = all[k]; });
     keep.MEETING = JSON.stringify(meeting); keep.FINAL_PUBLIC = '0';
     P.setProperties(keep, true);
     writeLive_({ meetingId: meeting.id, open: true, round: null, show: null });
@@ -538,10 +540,11 @@ function staffLive(token) {
     if (k.indexOf('AT_') === 0) { var a = JSON.parse(all[k]); present[a.g]++; present.total++; }
     else if (prefix && k.indexOf(prefix) === 0) votes++;
   });
+  var noms = nominationCounts_(all, (live && live.nomClosed) || []);
   return {
     ok: true, now: Date.now(), role: s.role, who: s.who, can: canList_(s.role),
     meeting: meeting ? { open: meeting.open, code: meeting.open ? meeting.code : '', openedAt: meeting.openedAt, closedAt: meeting.closedAt || '' } : null,
-    live: live, votesReceived: votes, present: present,
+    live: live, votesReceived: votes, present: present, nominations: noms,
     summary: buildSummary_(all)
   };
 }
@@ -574,6 +577,7 @@ function staffStartRound(token, posKey, tieOf) {
     } else {
       var list = candidatesFor_(p, loadCandidates_(), loadMembers_());
       if (list.some(function (c) { return c.state === 'proposed'; })) return fail_('pendingProposals');
+      if (nominationsWaiting_(p.key, live)) return fail_('nominationsOpen');
       names = list.filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
     }
     if (!names.length) return fail_('noCandidates');
@@ -587,7 +591,9 @@ function staffStartRound(token, posKey, tieOf) {
       seconds: secs, status: 'open', by: s.who
     };
     P.setProperty('ROUND_SEQ', String(n));
-    writeLive_(carry_({ meetingId: meeting.id, open: true, round: round, show: null }));
+    var nextLive = carry_({ meetingId: meeting.id, open: true, round: round, show: null });
+    nextLive.nomClosed = (nextLive.nomClosed || []).filter(function (k) { return k !== p.key; }).concat([p.key]);   // nominations for this position end when its vote starts
+    writeLive_(nextLive);
     log_(s.who, 'Started ' + round.id, p.lista + ' · ' + p.es + (tieOf ? ' (desempate)' : '') + ': ' + names.join(', '));
     return { ok: true, round: round };
   });
@@ -665,8 +671,30 @@ function closeProposalsNow_(s) {
     if (!groups[key]) { groups[key] = { name: name, count: 0 }; order.push(key); }
     groups[key].count++;
   });
-  order.sort(function (a, b) { return groups[b].count - groups[a].count || (a < b ? -1 : 1); });
   var p = positionByKey_(r.posKey) || { key: r.posKey, lista: r.lista, es: r.es };
+  var who = s ? s.who : '';
+  var merged = mergeProposed_(p, groups, order, who), names = merged.names, skipped = merged.skipped, elected = merged.elected;
+  var result = { id: r.id, kind: 'nominate', posKey: r.posKey, lista: r.lista, es: r.es, en: r.en, names: names, closedAt: Date.now(), by: who };
+  r.status = 'closed';
+  live.round = r;
+  live.show = null;
+  // Phones and the church screen list only confirmed candidates: a proposed name appears once a leader taps Acepta.
+  live.nominees = candidatesFor_(p, loadCandidates_(), loadMembers_(), elected).filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+  live.updatedAt = Date.now();
+  keep['NOM_' + r.id] = JSON.stringify(result);
+  keep.LIVE = JSON.stringify(live);
+  P.setProperties(keep, true);     // one write: saves the result and erases this round's proposal keys
+  cache_().put('LIVE', keep.LIVE, 21600);
+  log_(who, 'Closed proposals ' + r.id, r.lista + ' · ' + r.es + ': ' + names.map(function (x) { return x.name + ' (' + x.count + ')'; }).join(', ') +
+    (skipped.length ? ' · skipped, already elected: ' + skipped.join(', ') : ''));
+  return result;
+}
+
+// Proposed names (from the floor or from phone nominations) become "Por confirmar" candidates.
+// groups: proposalKey -> { name, count }. Anyone already elected to another position is skipped.
+function mergeProposed_(p, groups, order, who) {
+  var P = props_();
+  order = order.slice().sort(function (a, b) { return groups[b].count - groups[a].count || (a < b ? -1 : 1); });
   var elected = electedNow_(), skipped = [];
   order = order.filter(function (key) {
     if (!takenFor_(p, groups[key].name, elected)) return true;
@@ -676,7 +704,7 @@ function closeProposalsNow_(s) {
   var existing = candidatesFor_(p, loadCandidates_(), loadMembers_(), elected);
   var byKey = {};
   existing.forEach(function (c) { byKey[proposalKey_(c.name)] = c; });
-  var names = [], newRows = [], who = s ? s.who : '', when = stamp_();
+  var names = [], newRows = [], when = stamp_();
   var rows = loadCandidates_(), rowOf = {};
   rows.forEach(function (c) { rowOf[c.id] = c.row; });
   var startId = maxSeq_(rows.map(function (c) { return c.id; }), 'C', 'LAST_CANDIDATE_ID');
@@ -693,20 +721,173 @@ function closeProposalsNow_(s) {
     P.setProperty('LAST_CANDIDATE_ID', String(startId));
   }
   cache_().remove('CANDS');
-  var result = { id: r.id, kind: 'nominate', posKey: r.posKey, lista: r.lista, es: r.es, en: r.en, names: names, closedAt: Date.now(), by: who };
-  r.status = 'closed';
-  live.round = r;
-  live.show = null;
-  // Phones and the church screen list only confirmed candidates: a proposed name appears once a leader taps Acepta.
-  live.nominees = candidatesFor_(p, loadCandidates_(), loadMembers_(), elected).filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
-  live.updatedAt = Date.now();
-  keep['NOM_' + r.id] = JSON.stringify(result);
-  keep.LIVE = JSON.stringify(live);
-  P.setProperties(keep, true);     // one write: saves the result and erases this round's proposal keys
-  cache_().put('LIVE', keep.LIVE, 21600);
-  log_(who, 'Closed proposals ' + r.id, r.lista + ' · ' + r.es + ': ' + names.map(function (x) { return x.name + ' (' + x.count + ')'; }).join(', ') +
-    (skipped.length ? ' · skipped, already elected: ' + skipped.join(', ') : ''));
-  return result;
+  return { names: names, skipped: skipped, elected: elected };
+}
+
+/* ------------------------------------------------------------------ */
+/* Nominations on the phone: right after signing in, each member may    */
+/* pick one name from the member list for each position they vote on   */
+/* ------------------------------------------------------------------ */
+// The names offered: the church's member list plus approved registrations (names only, never phones).
+// g: men | women | '' (unknown), y: true (Jóvenes) | false | null (unknown).
+function nominationPool_() {
+  var C = cache_();
+  var hit = C.get('NPOOL');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var out = [];
+  var same = function (a, b) { return a.length >= 2 && b.length >= 2 && (isSubset_(a, b) || isSubset_(b, a)); };
+  (loadList_() || []).forEach(function (r) { out.push({ n: r.name, g: r.gender || '', y: r.youthSet ? r.youth : null, t: r.tokens }); });
+  loadMembers_().forEach(function (m) {
+    if (m.status !== 'approved' || /^ejemplo/i.test(m.name)) return;
+    var mt = plainTokens_(m.tokens || []);
+    var hitRow = out.filter(function (x) { return same(x.t, mt); })[0];
+    if (hitRow) { if (!hitRow.g) hitRow.g = m.gender || ''; if (hitRow.y === null) hitRow.y = !!m.youth; return; }
+    out.push({ n: m.name, g: m.gender || '', y: !!m.youth, t: mt });
+  });
+  out.sort(function (a, b) { return a.n.localeCompare(b.n); });
+  out = out.map(function (x) { return { n: x.n, g: x.g, y: x.y }; });
+  try { C.put('NPOOL', JSON.stringify(out), 120); } catch (e) { /* too big to cache */ }
+  return out;
+}
+// Who can be nominated for a position: Caballeros = men (not Jóvenes), Damas = women (not Jóvenes),
+// Jóvenes = youth, Todos = anyone. Unknown gender or age is allowed (a leader still asks the person).
+function nomEligible_(x, who) {
+  if (who === 'all') return true;
+  if (who === 'youth') return x.y !== false;
+  if (x.y === true) return false;
+  if (who === 'men') return x.g !== 'women';
+  if (who === 'women') return x.g !== 'men';
+  return true;
+}
+function positionsCached_() {
+  var C = cache_();
+  var hit = C.get('POSITIONS');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var list = readPositions_().positions.map(publicPosition_);
+  try { C.put('POSITIONS', JSON.stringify(list), 120); } catch (e) { /* ignore */ }
+  return list;
+}
+function nomKey_(t) { return 'PN_' + hash_(t.memberId + '|N|' + t.meetingId); }
+
+// Phones ask for this right after signing in: the positions this member votes on whose nominations are
+// still open, the names to choose from, and what they already picked.
+function voterNominationInfo(token) {
+  var t = verifyToken_(token);
+  if (!t) return fail_('sessionExpired');
+  var cfg = readConfig_();
+  var live = readLive_();
+  if (!live || !live.open || live.meetingId !== t.meetingId) return fail_('notOpen');
+  if (!cfg.nominations_on_phone) return { ok: true, on: false, positions: [], pool: [], mine: {} };
+  var closed = live.nomClosed || [];
+  var positions = positionsCached_().filter(function (p) { return (p.who === 'all' || p.who === t.group) && closed.indexOf(p.key) < 0; });
+  var elected = electedNow_();
+  var pool = nominationPool_().map(function (x) {
+    var hits = elected.scope === 'off' ? [] : (elected.map[proposalKey_(x.n)] || []);
+    return { n: x.n, g: x.g, y: x.y, e: hits.map(function (h) { return elected.scope === 'all' ? '*' : h.lista; }) };   // e: lists where this person already won
+  });
+  var mine = {};
+  try { mine = (JSON.parse(props_().getProperty(nomKey_(t)) || '{}').p) || {}; } catch (e) { mine = {}; }
+  return { ok: true, on: true, positions: positions, pool: pool, mine: mine };
+}
+
+// No lock: each member's nominations live under their own scrambled key.
+// picks: { positionKey: name, or '' for Nadie }. Only the positions sent change; only names from the member
+// list, only open positions they vote on. Returns what this call accepted.
+function voterSaveNominations(token, picks) {
+  var t = verifyToken_(token);
+  if (!t) return fail_('sessionExpired');
+  var live = readLive_();
+  if (!live || !live.open || live.meetingId !== t.meetingId) return fail_('notOpen');
+  if (live.kicked && live.kicked.indexOf(t.memberId) >= 0) return fail_('removed');
+  if (!readConfig_().nominations_on_phone) return fail_('notOpen');
+  var closed = live.nomClosed || [], byKey = {}, byName = {};
+  positionsCached_().forEach(function (p) { byKey[p.key] = p; });
+  nominationPool_().forEach(function (x) { byName[x.n] = x; });
+  var P = props_(), key = nomKey_(t), doc = {}, elected = electedNow_(), saved = {};
+  try { doc = (JSON.parse(P.getProperty(key) || '{}').p) || {}; } catch (e) { doc = {}; }
+  Object.keys(picks && typeof picks === 'object' ? picks : {}).forEach(function (k) {
+    var p = byKey[k], name = String(picks[k] || ''), x = byName[name];
+    if (!p || closed.indexOf(k) >= 0 || !(p.who === 'all' || p.who === t.group)) return;
+    if (!name) { delete doc[k]; saved[k] = ''; return; }   // Nadie / No sé
+    if (!x || !nomEligible_(x, p.who) || takenFor_(p, name, elected)) return;
+    doc[k] = name; saved[k] = name;
+  });
+  P.setProperty(key, JSON.stringify({ p: doc }));
+  return { ok: true, saved: saved };
+}
+
+// Code holders: how many people nominated for each open position, and the top names (counts never go to phones).
+function nominationCounts_(all, closed) {
+  var out = {};
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('PN_') !== 0) return;
+    var doc; try { doc = JSON.parse(all[k]); } catch (e) { return; }
+    Object.keys((doc && doc.p) || {}).forEach(function (pk) {
+      if (closed.indexOf(pk) >= 0) return;
+      var name = doc.p[pk], key = proposalKey_(name);
+      if (!key) return;
+      var o = out[pk] = out[pk] || { people: 0, by: {} };
+      o.people++;
+      o.by[key] = o.by[key] || { name: name, count: 0 };
+      o.by[key].count++;
+    });
+  });
+  Object.keys(out).forEach(function (pk) {
+    out[pk] = { people: out[pk].people, top: Object.keys(out[pk].by).map(function (k) { return out[pk].by[k]; }).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); }).slice(0, 12) };
+  });
+  return out;
+}
+// True while a position still has phone nominations nobody has closed (its vote must wait).
+function nominationsWaiting_(posKey, live) {
+  if (!readConfig_().nominations_on_phone) return false;
+  if (live && (live.nomClosed || []).indexOf(posKey) >= 0) return false;
+  var all = props_().getProperties();
+  return Object.keys(all).some(function (k) {
+    if (k.indexOf('PN_') !== 0) return false;
+    try { var doc = JSON.parse(all[k]); return !!(doc && doc.p && doc.p[posKey]); } catch (e) { return false; }
+  });
+}
+
+// A leader closes nominations for one position: every name nominated (at least min_nominations times)
+// becomes "Por confirmar"; leaders ask each person, Acepta / No acepta, then the vote.
+function staffCloseNominations(token, posKey) {
+  return withLock_(function () {
+    var s = staff_(token);
+    if (!can_(s, 'rounds')) return fail_(s ? 'notAllowed' : 'staffExpired');
+    var P = props_();
+    var meeting = JSON.parse(P.getProperty('MEETING') || 'null');
+    if (!meeting || !meeting.open) return fail_('notOpen');
+    var live = readLive_();
+    if (live && live.round && live.round.status === 'open') return fail_('roundRunning');
+    var p = positionByKey_(posKey);
+    if (!p) return fail_('positionNotFound');
+    var closed = (live && live.nomClosed) || [];
+    if (closed.indexOf(p.key) >= 0) return fail_('nominationsClosed');
+    var min = readConfig_().min_nominations, all = P.getProperties(), groups = {}, order = [], low = [];
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf('PN_') !== 0) return;
+      var doc; try { doc = JSON.parse(all[k]); } catch (e) { return; }
+      var name = doc && doc.p && doc.p[p.key], key = name && proposalKey_(name);
+      if (!key) return;
+      if (!groups[key]) { groups[key] = { name: name, count: 0 }; order.push(key); }
+      groups[key].count++;
+    });
+    order = order.filter(function (k) { if (groups[k].count >= min) return true; low.push(groups[k].name); return false; });
+    var merged = mergeProposed_(p, groups, order, s.who);
+    var n = (Number(P.getProperty('ROUND_SEQ')) || 0) + 1, now = Date.now();
+    var r = { id: 'N' + n, kind: 'nominate', source: 'phones', posKey: p.key, lista: p.lista, es: p.es, en: p.en, who: p.who, seats: p.seats,
+      candidates: [], carry: [], tieOf: null, startedAt: now, endsAt: now, seconds: 0, status: 'closed', by: s.who };
+    var next = carry_({ meetingId: meeting.id, open: true, round: r, show: null });
+    next.nomClosed = (next.nomClosed || []).concat([p.key]);
+    next.nominees = candidatesFor_(p, loadCandidates_(), loadMembers_(), merged.elected).filter(function (c) { return c.state === 'active'; }).map(function (c) { return c.name; });
+    var w = { ROUND_SEQ: String(n) };
+    w['NOM_' + r.id] = JSON.stringify({ id: r.id, kind: 'nominate', source: 'phones', posKey: p.key, lista: p.lista, es: p.es, en: p.en, names: merged.names, closedAt: now, by: s.who });
+    P.setProperties(w);
+    writeLive_(next);
+    log_(s.who, 'Closed phone nominations ' + r.id, p.lista + ' · ' + p.es + ': ' + merged.names.map(function (x) { return x.name + ' (' + x.count + ')'; }).join(', ') +
+      (low.length ? ' · below the minimum: ' + low.join(', ') : '') + (merged.skipped.length ? ' · skipped, already elected: ' + merged.skipped.join(', ') : ''));
+    return { ok: true, names: merged.names, below: low };
+  });
 }
 
 function staffAddTime(token, seconds) {
@@ -905,7 +1086,7 @@ function staffReset(token, confirmText) {
     var all = P.getProperties();
     var keep = {};
     Object.keys(all).forEach(function (k) {
-      if (/^(RV_|ROUND_|AT_|F_|NM_|NOM_)/.test(k)) return;
+      if (/^(RV_|ROUND_|AT_|F_|NM_|NOM_|PN_)/.test(k)) return;
       if (/^(MEETING|ROUNDS|ROUND_SEQ|FINAL_PUBLIC|LIVE)$/.test(k)) return;
       keep[k] = all[k];
     });
@@ -935,7 +1116,9 @@ function setup() {
     ['registration_open', 'Sí', 'Sí = members can register and update; No = registration closed'],
     ['seconds_per_position', 30, 'Seconds members have to vote on each position'],
     ['seconds_for_proposals', 30, 'Seconds members have to propose names for a position'],
-    ['one_position_per_person', 'lista', 'lista = someone elected in a list (e.g. Caballeros) leaves the other positions of that list; todas = leaves every other position; no = off']
+    ['one_position_per_person', 'lista', 'lista = someone elected in a list (e.g. Caballeros) leaves the other positions of that list; todas = leaves every other position; no = off'],
+    ['nominations_on_phone', 'Sí', 'Sí = after signing in, members nominate one name per position from the member list; No = off'],
+    ['min_nominations', 1, 'A nominated name needs at least this many nominations to be asked (Acepta / No acepta)']
   ]);
   ensureSheet_(ss, TAB.members, [
     'ID', 'Nombre completo / Full name', 'Teléfono / Phone', 'Hombre o Mujer', 'Jóvenes (Sí/No)',
@@ -1073,6 +1256,7 @@ function carry_(next) {
   if (prev && prev.meetingId === next.meetingId) {
     if (prev.kicked) next.kicked = prev.kicked;
     if (prev.codeAt) next.codeAt = prev.codeAt;
+    if (prev.nomClosed) next.nomClosed = prev.nomClosed;
   }
   return next;
 }
@@ -1350,7 +1534,7 @@ function rosterIssues_(members) {
 function readConfig_() {
   var cfg = { church_name: 'ICP Clermont', title_es: 'Elección de Líderes', title_en: 'Leader Election',
     default_language: 'es', registration_open: 'si', seconds_per_position: '30', seconds_for_proposals: '30',
-    one_position_per_person: 'lista' };
+    one_position_per_person: 'lista', nominations_on_phone: 'si', min_nominations: '1' };
   var sh = sheet_(TAB.config);
   if (sh && sh.getLastRow() >= 2) {
     sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
@@ -1364,6 +1548,8 @@ function readConfig_() {
   cfg.seconds_for_proposals = Math.max(5, Math.min(180, parseInt(cfg.seconds_for_proposals, 10) || 30));
   var one = foldText_(cfg.one_position_per_person);
   cfg.one_position_per_person = /^(no|off|apagado|desactivado)$/.test(one) ? 'off' : (/^(toda|todas|todo|iglesia|all|church)/.test(one) ? 'all' : 'list');
+  cfg.nominations_on_phone = !/^(no|n|false|0|off|apagado)$/.test(foldText_(cfg.nominations_on_phone));
+  cfg.min_nominations = Math.max(1, Math.min(50, parseInt(cfg.min_nominations, 10) || 1));
   return cfg;
 }
 

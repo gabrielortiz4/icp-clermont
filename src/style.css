@@ -344,4 +344,20 @@ body.projector .top{display:none}
 .acta-sign{font-size:13px;color:#333}
 .acta-foot{margin-top:24px;font-size:11px;color:#777}
 @media print{body{background:#fff}#app{max-width:none;padding:0}.acta{box-shadow:none;border-radius:0;padding:0}.staff-out{display:none}}
+
+/* Phone nominations */
+.nomrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;color:var(--ink);font:inherit;cursor:pointer;min-height:64px}
+.nomrow:active{transform:scale(.99)}
+.nomrow-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nomrow-body .listbadge{align-self:flex-start;margin:0}
+.nomrow-pos{font-weight:800;font-size:19px}
+.nomrow-pick{color:var(--muted);font-size:16px}
+.nomrow-pick.has{color:var(--ok);font-weight:700}
+.nomrow-btn{flex:none;font-weight:700;color:var(--brand);font-size:16px}
+#nomSearch{margin:10px 0 6px;font-size:19px}
+.nomopt{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px 6px;font:inherit;font-size:19px;color:var(--ink);cursor:pointer;min-height:52px}
+.nomopt.on{font-weight:800;color:var(--ok)}
+.nomopt.on::after{content:' ✓'}
+.nomopt.none{color:var(--muted);font-style:italic}
+.nomcard .namelist li .badge{margin-left:6px}
 </style>

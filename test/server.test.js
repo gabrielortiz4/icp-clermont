@@ -49,7 +49,7 @@ const MEMBERS = [
   ['', 'Old Member', '(352) 555-4444', 'Hombre', 'No', '', 'Inactivo']
 ];
 const PINS = { DIRECTOR_PIN: '135790', PASTOR_PIN: '111222', SECRETARY_PIN: '555666', TREASURER_PIN: '333444' };
-const KEY = { cabPres: 'caballeros|presidente', damPres: 'damas|presidenta', jovPres: 'jovenes|presidente', obreros: 'general|obreros', kids: 'general|lider de los ninos' };
+const KEY = { cabPres: 'caballeros|presidente', cabTes: 'caballeros|tesorero', cabSec: 'caballeros|secretario', damPres: 'damas|presidenta', jovPres: 'jovenes|presidente', obreros: 'general|obreros', kids: 'general|lider de los ninos' };
 
 function ready() {
   const g = fresh();
@@ -508,6 +508,75 @@ test('result by hand: Director or Pastor only, from the confirmed names; counts 
   same([p.state, p.elected], ['done', ['K Dos']]);
   assert.match(JSON.stringify(g.__mock.sheet('Results').rows), /a mano/);
   assert.match(JSON.stringify(g.__mock.sheet('Log').rows), /Recorded a result by hand/);
+});
+
+test('phone nominations: one name per position from the member list, leaders close and ask, then vote', () => {
+  const ctx = ready(); const { g, PA, TR, SE } = ctx;
+  g.__mock.setRows('Lista de miembros', [
+    ['Hno. Tomás Vega', '', 'Hombre', 'No'], ['Hno. Luis Soto', '', 'Hombre', 'No'], ['Hna. Iris Colón', '', 'Mujer', 'No'], ['Kevin Joven', '', 'Hombre', 'Sí'], ['Sin Datos Persona', '', '', '']
+  ]);
+  g.__mock.advance(130);
+  const { sign } = meeting(ctx);
+  const VP = 'caballeros|vicepresidente';
+  const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token, ana = sign('Ana Torres', '1234', 'women').token;
+  const info = g.voterNominationInfo(pedro);
+  same(info.on, true);
+  const lists = [...new Set(info.positions.map((p) => p.lista))].sort();
+  same(lists, ['Caballeros', 'General'], 'a Caballero nominates for Caballeros and General positions only');
+  const names = info.pool.map((x) => x.n);
+  assert.ok(names.includes('Hno. Tomás Vega') && names.includes('Ana Torres'), 'member list plus approved members');
+  assert.ok(!JSON.stringify(info).includes('555'), 'no phone numbers go to phones');
+  // saving: only list names, only positions they vote on, eligible people only
+  const res = g.voterSaveNominations(pedro, { [VP]: 'Hno. Tomás Vega', [KEY.cabPres]: 'Hna. Iris Colón', [KEY.damPres]: 'Hna. Iris Colón', [KEY.kids]: 'Inventado Nombre' });
+  same(res.saved, { [VP]: 'Hno. Tomás Vega' }, 'a woman for Caballeros, a Damas position, or a made-up name are dropped');
+  assert.ok(g.voterSaveNominations(samuel, { [VP]: 'Hno. Tomás Vega', [KEY.kids]: 'Sin Datos Persona' }).ok);
+  assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: 'Kevin Joven' }).ok, 'General: anyone');
+  same(g.voterSaveNominations(pedro, { [VP]: 'Hno. Luis Soto' }).saved, { [VP]: 'Hno. Luis Soto' }, 'changing replaces the earlier pick (one per position)');
+  assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: '' }).ok); same(g.staffLive(TR).nominations[KEY.kids].people, 1, 'Nadie clears just that one');
+  assert.ok(g.voterSaveNominations(ana, { [KEY.kids]: 'Kevin Joven' }).ok);
+  // leaders see counts; the vote waits until nominations close
+  const live = g.staffLive(TR);
+  same(live.nominations[VP].people, 2);
+  same(live.nominations[VP].top.map((x) => [x.name, x.count]), [['Hno. Luis Soto', 1], ['Hno. Tomás Vega', 1]]);
+  assert.ok(!JSON.stringify(g.liveState()).includes('Luis Soto'), 'phones never see who was nominated or how many times');
+  assert.strictEqual(code(g.staffStartRound(TR, VP)), 'nominationsOpen');
+  assert.strictEqual(code(g.staffCloseNominations('bad-token', VP)), 'staffExpired', 'only code holders');
+  const closed = g.staffCloseNominations(TR, VP);
+  same(closed.names.map((x) => x.name).sort(), ['Hno. Luis Soto', 'Hno. Tomás Vega']);
+  const vp = g.staffCandidates(TR, VP).candidates;
+  same(vp.map((c) => [c.name, c.state, c.source]).sort(), [['Hno. Luis Soto', 'proposed', 'Propuesta · 1'], ['Hno. Tomás Vega', 'proposed', 'Propuesta · 1']]);
+  const lv = g.liveState().live;
+  same([lv.round.kind, lv.round.status, lv.nominees], ['nominate', 'closed', []], 'screens wait for Acepta');
+  assert.ok(lv.nomClosed.includes(VP));
+  same(g.voterSaveNominations(samuel, { [VP]: 'Hno. Luis Soto' }).saved, {}, 'too late for this position');
+  assert.ok(!g.voterNominationInfo(samuel).positions.some((p) => p.key === VP), 'and it leaves the phone list');
+  assert.strictEqual(code(g.staffCloseNominations(TR, VP)), 'nominationsClosed');
+  assert.strictEqual(code(g.staffStartRound(TR, VP)), 'pendingProposals', 'then Acepta / No acepta');
+  vp.forEach((c) => g.staffSetCandidate(PA, c.id, c.name === 'Hno. Tomás Vega'));
+  same(g.liveState().live.nominees, ['Hno. Tomás Vega']);
+  const r = g.staffStartRound(TR, VP).round;
+  same(r.candidates, ['Hno. Tomás Vega']);
+  assert.ok(g.voterVote(pedro, r.id, [0]).ok);
+  // starting a vote also ends nominations for that position, even with none closed by hand
+  addCands(ctx, KEY.kids, ['K Uno']);
+  g.__mock.advance(40); g.staffCloseRound(TR);
+  assert.strictEqual(code(g.staffStartRound(TR, KEY.kids)), 'nominationsOpen', 'General had nominations');
+  same(g.staffCloseNominations(TR, KEY.kids).names.length, 2, 'a late save for another position did not erase his General pick');
+  // the minimum: names with fewer nominations are not asked
+  const cfg = g.__mock.sheet('Config').rows.find((x) => x[0] === 'min_nominations');
+  cfg[1] = '2';
+  assert.ok(g.voterSaveNominations(pedro, { [KEY.cabTes]: 'Hno. Luis Soto' }).ok);
+  assert.ok(g.voterSaveNominations(samuel, { [KEY.cabTes]: 'Hno. Luis Soto' }).ok);
+  same(g.voterSaveNominations(pedro, { [KEY.cabSec]: 'Hno. Tomás Vega' }).saved, {}, 'Tomás won Vicepresidente: he cannot be nominated again in Caballeros');
+  assert.ok(g.voterSaveNominations(pedro, { [KEY.cabSec]: 'Sin Datos Persona' }).ok);
+  same(g.staffCloseNominations(TR, KEY.cabTes).names.map((x) => x.name), ['Hno. Luis Soto'], 'two nominations: asked');
+  same(g.staffCloseNominations(TR, KEY.cabSec).below, ['Sin Datos Persona'], 'one nomination: below the minimum of 2');
+  // a winner leaves the pickers for the rest of that list
+  const sec = g.voterNominationInfo(pedro).pool.find((x) => x.n === 'Hno. Tomás Vega');
+  same(sec.e, ['Caballeros'], 'marked as already elected in Caballeros');
+  // turned off: no nominations, the vote does not wait
+  g.__mock.sheet('Config').rows.find((x) => x[0] === 'nominations_on_phone')[1] = 'No';
+  same(g.voterNominationInfo(pedro).on, false);
 });
 
 test('only the four code holders can start the countdown', () => {

@@ -51,6 +51,11 @@
       propSent: '✓ ¡Gracias! Su propuesta fue recibida.', propFix: 'Puede cambiarla hasta que se acabe el tiempo.',
       propClosedTitle: 'Candidatos para este puesto', propClosedBody: 'Los líderes están confirmando los nombres propuestos.', propNone: 'Los líderes están confirmando los nombres…',
       propOpen: 'Propuestas abiertas', propOnScreen: 'Escriba un nombre en su teléfono',
+      nomTitle: 'Sus nominaciones', nomHelp: 'Para cada puesto puede nominar a una persona que le gustaría que corra. Si no sabe, deje «Nadie».',
+      nomNobody: 'Nadie / No sé', nomChoose: 'Escoger', nomChange: 'Cambiar', nomDone: 'Listo', nomSaved: '✓ Guardado',
+      nomSaveFail: 'No se pudo guardar. Intente otra vez.', nomSearch: 'Buscar nombre…', nomNoMatch: 'Ningún nombre coincide.',
+      nomFor: 'Nominar para', nomMineBtn: 'Ver o cambiar mis nominaciones', nomCount: function (a, b) { return 'Mis nominaciones: ' + a + ' de ' + b; },
+      nomNoneOpen: 'Ya no hay nominaciones abiertas para usted.', projNoms: 'Al entrar, escoja sus nominaciones en el teléfono',
       sendVote: 'Enviar mi voto', voteSent: '✓ ¡Gracias por votar! Su voto fue recibido.',
       voteFix: '¿Se equivocó? Toque otro nombre y luego "Cambiar mi voto" antes de que se acabe el tiempo.',
       voteNotChanged: 'Todavía cuenta su voto anterior. Toque "Cambiar mi voto" para guardar el cambio.',
@@ -99,6 +104,10 @@
       revoteBody: 'Este puesto ya tiene ganador. Si vota de nuevo, cuenta la nueva votación.',
       whyMeeting: 'Primero abra la reunión.', whyRunning: 'Espere: hay otra votación en curso.', whyCands: 'Agregue al menos un nombre.',
       openProps: function (s) { return '✎ Abrir propuestas (' + s + ' s)'; }, propsReceived: 'Propuestas recibidas', propsLive: 'Propuestas abiertas',
+      nomsCard: 'Nominaciones desde los teléfonos', nomPeople: function (n) { return n === 1 ? 'persona ha nominado' : 'personas han nominado'; }, nomNoneYet: 'Nadie ha nominado para este puesto todavía.',
+      closeNoms: 'Cerrar nominaciones y preguntar', closeNomsQ: '¿Cerrar las nominaciones de este puesto?',
+      closeNomsBody: 'Los nombres nominados pasan a «Por confirmar». Pregunte a cada persona si acepta. Después ya no se puede nominar para este puesto.',
+      whyNoms: 'Primero cierre las nominaciones de este puesto.', nomTile: function (n) { return n + (n === 1 ? ' nominación' : ' nominaciones'); },
       stProposed: 'Por confirmar', stTaken: function (pos) { return 'Ya elegido(a): ' + pos; },
       takenAt: function (pos) { return 'Esa persona ya fue elegida como ' + pos + '. Una persona, un puesto.'; }, accept: 'Acepta ✓', decline: 'No acepta ✕', srcProp: function (n) { return 'Propuesto por ' + n; },
       whyPending: function (n) { return 'Falta confirmar ' + n + (n === 1 ? ' nombre propuesto.' : ' nombres propuestos.'); },
@@ -161,7 +170,7 @@
         pinsSame: 'Cada código debe ser distinto.', badPin: 'Código incorrecto.', staffExpired: 'Su sesión venció. Entre de nuevo.',
         notAllowed: 'Su código no tiene permiso para esto.', memberNotFound: 'No encontramos a ese miembro. Busque de nuevo.',
         badStatus: 'Estado no válido.', positionNotFound: 'No encontramos ese puesto.', candidateNotFound: 'No encontramos ese candidato.',
-        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.',
+        alreadyCandidate: 'Ese nombre ya es candidato.', noCandidates: 'Este puesto no tiene candidatos activos.', alreadyElected: 'Esa persona ya fue elegida para otro puesto. Proponga otro nombre.', pendingProposals: 'Primero conteste cada nombre propuesto (Acepta o No acepta).', needName: 'Escriba un nombre.', nominationsOpen: 'Primero cierre las nominaciones de este puesto.', nominationsClosed: 'Las nominaciones de este puesto ya se cerraron.',
         roundRunning: 'Hay una votación en curso. Espere a que termine.', noTie: 'No hay empate.', confirmWord: 'Escriba BORRAR para confirmar.'
       },
       scan: 'Escanee para votar', scanReg: 'Escanee para registrarse',
@@ -214,6 +223,11 @@
       propSent: '✓ Thank you! Your proposal was received.', propFix: 'You can change it until time runs out.',
       propClosedTitle: 'Candidates for this position', propClosedBody: 'The leaders are confirming the proposed names.', propNone: 'The leaders are confirming the names…',
       propOpen: 'Proposals open', propOnScreen: 'Type a name on your phone',
+      nomTitle: 'Your nominations', nomHelp: 'For each position you may nominate one person you would like to see run. If you are not sure, leave “Nobody”.',
+      nomNobody: 'Nobody / Not sure', nomChoose: 'Choose', nomChange: 'Change', nomDone: 'Done', nomSaved: '✓ Saved',
+      nomSaveFail: 'Could not save. Please try again.', nomSearch: 'Search a name…', nomNoMatch: 'No name matches.',
+      nomFor: 'Nominate for', nomMineBtn: 'See or change my nominations', nomCount: function (a, b) { return 'My nominations: ' + a + ' of ' + b; },
+      nomNoneOpen: 'There are no open nominations for you now.', projNoms: 'After signing in, choose your nominations on your phone',
       sendVote: 'Send my vote', voteSent: '✓ Thank you for voting! Your vote was received.',
       voteFix: 'Wrong name? Tap another name, then "Change my vote" before time runs out.',
       voteNotChanged: 'Your earlier vote still counts. Tap "Change my vote" to save the change.',
@@ -260,6 +274,10 @@
       revoteBody: 'This position already has a winner. If you vote again, the new vote counts.',
       whyMeeting: 'Open the meeting first.', whyRunning: 'Wait: another vote is running.', whyCands: 'Add at least one name.',
       openProps: function (s) { return '✎ Open proposals (' + s + ' s)'; }, propsReceived: 'Proposals received', propsLive: 'Proposals open',
+      nomsCard: 'Nominations from phones', nomPeople: function (n) { return n === 1 ? 'person has nominated' : 'people have nominated'; }, nomNoneYet: 'Nobody has nominated for this position yet.',
+      closeNoms: 'Close nominations and ask', closeNomsQ: 'Close nominations for this position?',
+      closeNomsBody: 'Nominated names move to “To confirm”. Ask each person if they accept. After this, nobody can nominate for this position.',
+      whyNoms: 'First close nominations for this position.', nomTile: function (n) { return n + (n === 1 ? ' nomination' : ' nominations'); },
       stProposed: 'To confirm', stTaken: function (pos) { return 'Already elected: ' + pos; },
       takenAt: function (pos) { return 'That person was already elected as ' + pos + '. One person, one position.'; }, accept: 'Accepts ✓', decline: 'Declines ✕', srcProp: function (n) { return 'Proposed by ' + n; },
       whyPending: function (n) { return n + (n === 1 ? ' proposed name still needs' : ' proposed names still need') + ' an answer.'; },
@@ -320,7 +338,7 @@
         pinsSame: 'Each code must be different.', badPin: 'Wrong code.', staffExpired: 'Your session expired. Sign in again.',
         notAllowed: 'Your code doesn’t allow this.', memberNotFound: 'We couldn’t find that member. Search again.',
         badStatus: 'Invalid status.', positionNotFound: 'We couldn’t find that position.', candidateNotFound: 'We couldn’t find that candidate.',
-        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.',
+        alreadyCandidate: 'That name is already a candidate.', noCandidates: 'This position has no active candidates.', alreadyElected: 'That person was already elected to another position. Propose another name.', pendingProposals: 'First answer every proposed name (Accepts or Declines).', needName: 'Type a name.', nominationsOpen: 'First close nominations for this position.', nominationsClosed: 'Nominations for this position are already closed.',
         roundRunning: 'A vote is running. Wait for it to finish.', noTie: 'There is no tie.', confirmWord: 'Type RESET to confirm.'
       },
       scan: 'Scan to vote', scanReg: 'Scan to register',
@@ -504,7 +522,33 @@
         h += '<div class="card center"><div class="spinner" style="margin:6px auto 14px"></div><h2>' + esc(t().waitTitle) + '</h2><p class="muted">' + esc(t().waitBody) + '</p></div>';
         if (r && r.status === 'closed') h += '<p class="muted center small">' + esc(t().closedRound(listLabel(r) + ' · ' + posName(r))) + '</p>';
       }
+      var nomList = openNoms();
+      if (nomList.length) {
+        var chosen = nomList.filter(function (p) { return S.nom.mine[p.key]; }).length;
+        h += '<div class="card center"><p><b>' + esc(t().nomCount(chosen, nomList.length)) + '</b></p><button class="btn secondary" data-action="noms">' + esc(t().nomMineBtn) + '</button></div>';
+      }
       return h + '<div class="center"><button class="btn linkbtn" data-action="voterOut">' + esc(t().signOutVoter) + '</button></div>';
+    },
+    noms: function () {
+      var V = S.voter, list = openNoms(), mine = (S.nom && S.nom.mine) || {};
+      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
+        '<div class="card"><h2>' + esc(t().nomTitle) + '</h2><p class="hint">' + esc(t().nomHelp) + '</p><div id="nomMsg" class="msg" role="status"></div>';
+      if (!list.length) h += '<p class="muted">' + esc(t().nomNoneOpen) + '</p>';
+      list.forEach(function (p) {
+        var pick = mine[p.key];
+        h += '<button class="nomrow" data-action="nomPick" data-key="' + esc(p.key) + '"><span class="nomrow-body"><span class="listbadge">' + esc(p.lista) + '</span>' +
+          '<span class="nomrow-pos">' + esc(posName(p)) + '</span><span class="nomrow-pick' + (pick ? ' has' : '') + '">' + esc(pick || t().nomNobody) + '</span></span>' +
+          '<span class="nomrow-btn">' + esc(pick ? t().nomChange : t().nomChoose) + ' ›</span></button>';
+      });
+      return h + '<button class="btn primary big" data-action="nomDone" style="margin-top:14px">' + esc(t().nomDone) + '</button></div>';
+    },
+    pick: function () {
+      var p = nomPosition(S.nomPick) || {}, mine = (S.nom && S.nom.mine) || {};
+      return '<button class="backbtn" data-action="nomBack">‹ ' + esc(t().nomTitle) + '</button>' +
+        '<div class="card"><span class="listbadge">' + esc(p.lista || '') + '</span><h2>' + esc(t().nomFor) + ' ' + esc(posName(p)) + '</h2>' +
+        '<input type="search" id="nomSearch" autocomplete="off" placeholder="' + esc(t().nomSearch) + '">' +
+        '<button class="nomopt none' + (!mine[p.key] ? ' on' : '') + '" data-action="nomSet" data-i="-1">' + esc(t().nomNobody) + '</button>' +
+        '<div id="nomList">' + nomListHtml('') + '</div></div>';
     },
     nominate: function () {
       var V = S.voter, r = S.live.round, sent = (V.noms || {})[r.id];
@@ -946,7 +990,8 @@
       var cls = isLive ? 'live' : (p.state === 'pending' ? '' : p.state);
       var line = isLive ? '<span class="dot" aria-hidden="true"></span>' + esc(r.kind === 'nominate' ? t().propsLive : t().stLive) :
         p.state === 'done' ? '★ ' + p.elected.map(esc).join(', ') :
-        p.state === 'tie' ? esc(t().tieNeeds) : p.state === 'empty' ? esc(t().noVotes) : esc(t().pending);
+        p.state === 'tie' ? esc(t().tieNeeds) : p.state === 'empty' ? esc(t().noVotes) :
+        (((S.staff.data.nominations || {})[p.key] || {}).people ? esc(t().pending) + ' · ' + esc(t().nomTile(S.staff.data.nominations[p.key].people)) : esc(t().pending));
       h += '<button class="tile ' + cls + '" data-action="openPos" data-key="' + esc(p.key) + '"><span class="tile-body"><span class="tt">' + esc(posName(p)) + '</span>' +
         '<span class="ts">' + esc(whoLabel(p.who)) + ' · ' + esc(t().voteFor(p.seats)) + '</span><span class="tw">' + line + '</span></span>' +
         '<span class="chev" aria-hidden="true">›</span></button>';
@@ -955,6 +1000,16 @@
   }
 
   // One position on its own screen: names, start button, countdown, result, next position.
+  function nomTopHtml(nd) {
+    return nd.top.length ? '<ol class="namelist">' + nd.top.map(function (x) { return '<li>' + esc(x.name) + ' <span class="badge b-mut">' + x.count + '</span></li>'; }).join('') + '</ol>'
+      : '<p class="muted">' + esc(t().nomNoneYet) + '</p>';
+  }
+  function nomsCardHtml(p, running) {
+    var d = S.staff.data, nd = (d.nominations || {})[p.key] || { people: 0, top: [] }, open = d.meeting && d.meeting.open;
+    return '<div class="card nomcard"><h3>' + esc(t().nomsCard) + '</h3><p class="center recv"><b id="nomPeople">' + nd.people + '</b> <span id="nomPeopleLbl">' + esc(t().nomPeople(nd.people)) + '</span></p>' +
+      '<div id="nomTop">' + nomTopHtml(nd) + '</div>' +
+      (can('rounds') ? '<button class="btn primary big" data-action="closeNoms" data-key="' + esc(p.key) + '"' + (!open || running ? ' disabled' : '') + '>' + esc(t().closeNoms) + '</button>' : '') + '</div>';
+  }
   function positionScreenHtml(key) {
     var st = S.staff, d = st.data, m = d.meeting, live = d.live || {}, r = live.round, p = summaryFor(key);
     var mine = r && r.posKey === key, running = r && r.status === 'open';
@@ -991,6 +1046,7 @@
       if (p.state !== 'tie' && nx) h += '<button class="btn primary big" data-action="openPos" data-key="' + esc(nx.key) + '">' + esc(t().nextPosBtn(posName(nx) + ' · ' + nx.lista)) + ' →</button>';
       h += '</div>';
     }
+    if (cfg.nominations_on_phone && (live.nomClosed || []).indexOf(key) < 0 && p.state !== 'done' && !(mine && running)) h += nomsCardHtml(p, running);
     h += candidatesCardHtml(p, running);
     if (can('meeting') && !running && st.cands) {
       var act = st.cands.filter(function (c) { return c.state === 'active'; });
@@ -1029,8 +1085,9 @@
     }
     if (can('rounds')) {
       var secs = cfg.seconds_per_position || 30, open = m && m.open, redo = p.state === 'done';
-      h += '<button class="btn secondary big propbtn" data-action="openProps" data-key="' + esc(p.key) + '"' + (!open || roundRunning ? ' disabled' : '') + '>' + esc(t().openProps(cfg.seconds_for_proposals || 30)) + '</button>';
-      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : !active.length ? t().whyCands : '';
+      if (!cfg.nominations_on_phone) h += '<button class="btn secondary big propbtn" data-action="openProps" data-key="' + esc(p.key) + '"' + (!open || roundRunning ? ' disabled' : '') + '>' + esc(t().openProps(cfg.seconds_for_proposals || 30)) + '</button>';
+      var sd = S.staff.data || {}, nomsWaiting = cfg.nominations_on_phone && p.state !== 'done' && ((sd.live && sd.live.nomClosed) || []).indexOf(p.key) < 0 && ((sd.nominations || {})[p.key] || {}).people > 0;
+      var why = !open ? t().whyMeeting : roundRunning ? t().whyRunning : pending ? t().whyPending(pending) : nomsWaiting ? t().whyNoms : !active.length ? t().whyCands : '';
       h += '<button class="btn ' + (redo ? 'secondary' : 'primary') + ' big startbtn" data-action="startRound" data-key="' + esc(p.key) + '"' + (redo ? ' data-redo="1"' : '') + (why ? ' disabled' : '') + '>' +
         (redo ? esc(t().revote(secs)) : '▶ ' + esc(t().startRound(secs))) + '</button>' + (why ? '<p class="why">' + esc(why) + '</p>' : '');
     }
@@ -1159,6 +1216,7 @@
       h += '<img class="plogo" src="' + LOGO + '" alt=""><h1>' + esc(S.lang === 'en' ? cfg.title_en : cfg.title_es) + '</h1>';
       if (m && m.open) h += '<div class="hint" style="font-size:24px">' + esc(t().roomCode) + '</div><div class="roomcode">' + esc(m.code) + '</div>' +
         '<div class="pq">' + qrSvg(BOOT.url || '') + '</div><div style="font-size:24px;font-weight:700">' + esc(t().scan) + '</div>' +
+        (cfg.nominations_on_phone ? '<div class="small muted" style="font-size:22px;margin-top:6px">' + esc(t().projNoms) + '</div>' : '') +
         '<div class="muted" style="font-size:18px;margin-top:6px">' + esc(t().noOpen) + '</div>';
       if (r && r.status !== 'open') h += '<p class="muted" style="font-size:22px;margin-top:16px">' + esc(t().closedRound(r.lista + ' · ' + posName(r))) + '</p>';
     }
@@ -1191,7 +1249,19 @@
       $('signForm').addEventListener('submit', function (e) { e.preventDefault(); voterSignIn(); });
       if (S.flash) { setMsg(S.flash); S.flash = null; }
     },
-    wait: function () { tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false); },
+    wait: function () {
+      tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false);
+      if (cfg.nominations_on_phone && !S.nom && !S.nomLoading && S.live && S.live.open) {   // signed in earlier (page reopened): load the nominations card
+        S.nomLoading = true;
+        call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = res; if (S.screen === 'wait' && openNoms().length) { stopTimers(); render(); } } });
+      }
+    },
+    noms: function () { schedulePoll(2500); },
+    pick: function () {
+      var q = $('nomSearch');
+      q.addEventListener('input', function () { $('nomList').innerHTML = nomListHtml(q.value); });
+      schedulePoll(2500);
+    },
     nominate: function () {
       $('propForm').addEventListener('submit', function (e) { e.preventDefault(); sendNomination(); });
       timers.tick = setInterval(function () { if (tickCountdown() <= 0) { decideVoter(); } }, 250);
@@ -1314,6 +1384,12 @@
     if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = r.kind === 'nominate' ? 'nominate' : 'round';
     var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open + '|' + (live.nominees ? live.nominees.join(',') : '');
     var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
+    if (screen === 'wait' && live.open !== false && (S.screen === 'noms' || S.screen === 'pick')) {
+      var ns = (live.nomClosed || []).join(',');
+      if (S.screen === 'noms' && S.nomSig !== undefined && ns !== S.nomSig) { S.nomSig = ns; stopTimers(); render(); return; }   // a position just closed: drop it from the list
+      S.nomSig = ns; schedulePoll(nextPoll); return;
+    }
+    if (screen === 'wait' && S.nomAuto && live.open !== false) { S.nomAuto = false; return showNoms(true); }
     if (screen === S.screen && sig === S.sig) { schedulePoll(nextPoll); return; }
     if ((screen === 'round' || screen === 'nominate') && S.screen === screen && S.curRound === r.id) {
       S.sig = sig; schedulePoll(nextPoll); return;   // only the end time changed (+15 s): keep the screen and the choices
@@ -1331,12 +1407,13 @@
       busyBtn('signBtn');
       if (!res.ok) { if (res.code === 'notOpen') return startVote(); return setMsg(errText(res.code)); }
       S.voter = { token: res.token, name: res.voterName, group: res.group, meetingId: res.token.split('.')[0], picks: {}, sent: {} };
+      S.nom = null; S.nomAuto = !!cfg.nominations_on_phone;   // right after signing in: the nominations screen
       store.set('cv.voter', JSON.stringify(S.voter), true);
       S.sign = { name: '', digits: '', group: '', room: '' };
       go('loading'); pollLive();
     });
   }
-  function forgetVoter() { S.voter = null; store.del('cv.voter', true); }
+  function forgetVoter() { S.voter = null; S.nom = null; S.nomAuto = false; store.del('cv.voter', true); }
 
   function pick(el) {
     var r = S.live.round, j = +el.getAttribute('data-c');
@@ -1355,6 +1432,60 @@
       if ($('sentChanged')) $('sentChanged').hidden = same;
     }
   }
+  /* ---------------- phone nominations ---------------- */
+  function foldTxt(x) { return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function openNoms() {
+    if (!S.nom || !S.nom.on) return [];
+    var closed = (S.live && S.live.nomClosed) || [];
+    return S.nom.positions.filter(function (p) { return closed.indexOf(p.key) < 0; });
+  }
+  function nomPosition(key) { return S.nom ? S.nom.positions.filter(function (p) { return p.key === key; })[0] : null; }
+  function nomEligible(x, p) {
+    if (x.e && (x.e.indexOf('*') >= 0 || x.e.indexOf(p.lista) >= 0)) return false;   // already elected in this list
+    if (p.who === 'all') return true;
+    if (p.who === 'youth') return x.y !== false;
+    if (x.y === true) return false;
+    if (p.who === 'men') return x.g !== 'women';
+    if (p.who === 'women') return x.g !== 'men';
+    return true;
+  }
+  function nomListHtml(q) {
+    var p = nomPosition(S.nomPick); if (!p) return '';
+    var words = foldTxt(q).split(/\s+/).filter(Boolean), cur = S.nom.mine[p.key], out = [];
+    S.nom.pool.forEach(function (x, i) {
+      if (out.length >= 80 || !nomEligible(x, p)) return;
+      var f = foldTxt(x.n);
+      if (words.every(function (w) { return f.indexOf(w) >= 0; })) out.push('<button class="nomopt' + (x.n === cur ? ' on' : '') + '" data-action="nomSet" data-i="' + i + '">' + esc(x.n) + '</button>');
+    });
+    return out.length ? out.join('') : '<p class="muted">' + esc(t().nomNoMatch) + '</p>';
+  }
+  function showNoms(auto) {
+    var go2 = function () {
+      if (!openNoms().length) { if (!auto) setMsg(t().nomNoneOpen); else { S.sig = null; decideVoter(); } return; }
+      stopTimers(); S.screen = 'noms'; render(); window.scrollTo(0, 0);
+    };
+    if (S.nom) return go2();
+    call('voterNominationInfo', S.voter.token).then(function (res) {
+      if (res.ok) S.nom = res;
+      if (!res.ok || !res.on) { S.sig = null; return decideVoter(); }
+      go2();
+    });
+  }
+  function saveNoms() {
+    var attempt = 0, sentMine = JSON.parse(JSON.stringify(S.nom.mine));
+    var once = function () {
+      attempt++;
+      return call('voterSaveNominations', S.voter.token, sentMine).then(function (res) {
+        var box = $('nomMsg');
+        if (res.ok) { if (box) { box.className = 'msg ok'; box.textContent = t().nomSaved; } return; }
+        if ((res.code === 'network' || res.code === 'busy') && attempt < 5) return new Promise(function (ok) { setTimeout(ok, 300 + Math.random() * 600); }).then(once);
+        if (res.code === 'removed' || res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
+        if (box) { box.className = 'msg bad'; box.textContent = t().nomSaveFail; }
+      });
+    };
+    once();
+  }
+
   function sendNomination() {
     var r = S.live.round, name = ($('propName') || {}).value || '';
     if (name.replace(/\s/g, '').length < 3) return setMsg(t().err.needName);
@@ -1457,7 +1588,8 @@
     if (!d) return '';
     var r = d.live && d.live.round;
     return [S.staff.tab, d.meeting && d.meeting.open, d.meeting && d.meeting.code, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
-      JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1].join('|');
+      JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1,
+      S.staff.pos ? !!((d.nominations || {})[S.staff.pos] || {}).people : '', S.staff.pos ? '' : Object.keys(d.nominations || {}).map(function (k) { return k + d.nominations[k].people; }).join(',')].join('|');
   }
 
   function loadStaffLive() {
@@ -1474,6 +1606,8 @@
         if (staffSig() !== before && !(document.activeElement && /^(addName|resetWord)$/.test(document.activeElement.id))) { stopTimers(); render(); return; }
         var vr = $('votesRecv'); if (vr) vr.textContent = res.votesReceived;
         var pt = $('presTotal'); if (pt) { pt.textContent = res.present.total; $('presSplit').innerHTML = presentSplit(res.present); }
+        var npp = $('nomPeople');
+        if (npp && S.staff.pos) { var nd = (res.nominations || {})[S.staff.pos] || { people: 0, top: [] }; npp.textContent = nd.people; $('nomPeopleLbl').textContent = t().nomPeople(nd.people); $('nomTop').innerHTML = nomTopHtml(nd); }
       }
       if (S.staff.presentOpen && S.staff.present && S.staff.present.present.length !== res.present.total) loadPresent();
       scheduleStaff();
@@ -1635,6 +1769,15 @@
       // voting
       case 'pick': pick(el); break;
       case 'sendVote': sendVote(); break;
+      case 'noms': showNoms(false); break;
+      case 'nomPick': S.nomPick = key; stopTimers(); S.screen = 'pick'; render(); window.scrollTo(0, 0); break;
+      case 'nomBack': stopTimers(); S.screen = 'noms'; render(); break;
+      case 'nomSet':
+        var ix = Number(el.getAttribute('data-i')), np = nomPosition(S.nomPick);
+        if (np) { S.nom.mine[np.key] = ix < 0 ? '' : S.nom.pool[ix].n; saveNoms(); }
+        stopTimers(); S.screen = 'noms'; render();
+        break;
+      case 'nomDone': S.sig = null; stopTimers(); S.screen = 'wait'; render(); break;
       case 'voterOut': confirmBox(t().signOutQ, t().signOutBody, t().signOutVoter).then(function (y) { if (y) { forgetVoter(); go('loading'); startVote(); } }); break;
       // staff
       case 'staff': if (st.token) openStaff(); else go('staffPin'); break;
@@ -1685,6 +1828,9 @@
       case 'withdraw': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
       case 'accept': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
       case 'decline': act('staffSetCandidate', [id, false], null, function () { loadCands(st.pos); }); break;
+      case 'closeNoms':
+        confirmBox(t().closeNomsQ, t().closeNomsBody, t().closeNoms).then(function (y) { if (y) act('staffCloseNominations', [key], null, function () { st.pos = key; loadCands(key); loadStaffLive(); }); });
+        break;
       case 'openProps': act('staffStartNominations', [key], null, function () { st.pos = key; loadStaffLive(); window.scrollTo(0, 0); }); break;
       case 'restore': act('staffSetCandidate', [id, true], null, function () { loadCands(st.pos); }); break;
       case 'startRound':
