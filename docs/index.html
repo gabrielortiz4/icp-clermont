@@ -498,7 +498,7 @@ var BOOT = (function () {
   var page = q.get('page') === 'qr' ? (reg.test(q.get('for') || '') ? 'qrRegister' : 'qr') : (reg.test(q.get('page') || '') ? 'register' : 'vote');
   var practice = q.has('practica') || q.has('práctica') || /^pr[aá]ctica$/i.test(q.get('modo') || '');
   return { page: page, url: location.origin + location.pathname, api: "https://script.google.com/macros/s/AKfycbzvz9hbWL76SUvTAryARDmCfV-f-0aPhU9R7YVh18yl9VN9W_Yjoa7ZpT5njM4BxepUcQ/exec", config: null,
-    practice: practice, practiceSrc: "practica.js?v=fd68324c4a" };
+    practice: practice, practiceSrc: "practica.js?v=b6a5cda923" };
 })();
 </script>
 <script>

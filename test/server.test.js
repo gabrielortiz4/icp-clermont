@@ -514,6 +514,20 @@ test('member list: a registration that matches is approved; anything else waits 
   same(g.staffFindMember(SE, 'pedro nadie').members[0].status, 'pending', 'not on the list stays Pendiente');
 });
 
+test('member list: middle initials, a year tag, nicknames and Rvdo. do not get in the way', () => {
+  const ctx = ready(); const { g } = ctx;
+  const reg = (name, phone, gender) => g.publicRegister({ ...ADDR, name, phone, gender, youth: false, runFor: [] });
+  g.__mock.setRows('Lista de miembros', [
+    ['Tomás A. Ejemplar', '', '', ''], ['Lidia M. Prueba - Inventada “Lily”', '', '', ''], ['Rvdo. Marcos Ficticio', '', '', ''], ['Nora Simulada 2026', '', '', '']
+  ]);
+  g.__mock.advance(61);
+  same(reg('Tomas Antonio Ejemplar', '4075551001', 'Hombre').approved, true, 'full middle name vs an initial');
+  same(reg('Lily Prueba', '4075551002', 'Mujer').approved, true, 'nickname from the list');
+  same(reg('Marcos Ficticio', '4075551003', 'Hombre').approved, true, 'Rvdo. is a title');
+  same(reg('Nora Simulada Rivera', '4075551004', 'Mujer').approved, true, 'year tag ignored, extra surname ok');
+  same(reg('Tomas Ejemplar', '4075551005', 'Hombre').approved, false, 'the same list name a second time waits for a leader');
+});
+
 test('during the meeting: new room code, present list, Sacar and Permitir; no self-updates', () => {
   const ctx = ready(); const { g, PA, SE, TR } = ctx;
   const { code: c1, sign } = meeting(ctx);

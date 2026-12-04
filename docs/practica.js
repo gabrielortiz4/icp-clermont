@@ -1669,8 +1669,10 @@ var LIST_NOTE = {
   match: ' · aprobado: está en la Lista de miembros', nomatch: ' · NO está en la Lista de miembros',
   ambiguous: ' · parecido a varios nombres de la Lista', used: ' · ese nombre de la Lista ya tiene un registro', nolist: ''
 };
-var TITLE_WORDS = /^(hno|hna|hermano|hermana|herm|sr|sra|srta|don|dona|pastor|pastora|rev|reverendo|reverenda)$/;
+var TITLE_WORDS = /^(hno|hna|hermano|hermana|herm|sr|sra|srta|don|dona|pastor|pastora|rev|rvdo|rvda|reverendo|reverenda)$/;
 function plainTokens_(tokens) { return tokens.filter(function (t) { return !TITLE_WORDS.test(t); }); }
+// For the church list: a middle initial ("José A. Cruz") or a year tag must not stop "José Antonio Cruz" from matching.
+function listTokens_(tokens) { return plainTokens_(tokens).filter(function (t) { return t.length > 1 && !/^\d+$/.test(t); }); }
 
 function loadList_() {
   var C = cache_();
@@ -1682,7 +1684,7 @@ function loadList_() {
       var name = String(r[0]).trim();
       if (!name || /^ejemplo/i.test(name)) return;
       var youthRaw = String(r[3]).trim();
-      out.push({ row: i + 2, name: name, tokens: plainTokens_(nameTokens_(name)), last4: phoneParts_(r[1]).last4 || '',
+      out.push({ row: i + 2, name: name, tokens: listTokens_(nameTokens_(name)), last4: phoneParts_(r[1]).last4 || '',
         gender: parseGender_(r[2]) || '', youthSet: !!youthRaw, youth: parseYes_(youthRaw) });
     });
   }
@@ -1694,7 +1696,7 @@ function loadList_() {
 function listCheck_(v, members, selfId) {
   var list = loadList_();
   if (!list) return { kind: 'nolist' };
-  var vt = plainTokens_(String(v.full || '').split(' ').filter(Boolean));
+  var vt = listTokens_(String(v.full || '').split(' ').filter(Boolean));
   if (vt.length < 2) return { kind: 'nomatch' };
   var same = function (a, b) { return a.length >= 2 && b.length >= 2 && (isSubset_(a, b) || isSubset_(b, a)); };
   var hits = list.filter(function (r) {
@@ -1707,7 +1709,7 @@ function listCheck_(v, members, selfId) {
   if (hits.length !== 1) return { kind: hits.length ? 'ambiguous' : 'nomatch' };
   var row = hits[0];
   var taken = members.some(function (m) {
-    return m.id !== selfId && m.status !== 'inactive' && !/^ejemplo/i.test(m.name) && same(row.tokens, plainTokens_(m.tokens || [])) &&
+    return m.id !== selfId && m.status !== 'inactive' && !/^ejemplo/i.test(m.name) && same(row.tokens, listTokens_(m.tokens || [])) &&
       (!row.last4 || m.last4 === row.last4);
   });
   return { kind: taken ? 'used' : 'match', row: row.row };
