@@ -40,6 +40,9 @@ g.CacheService.getScriptCache().remove('CANDS');
 g.__mock.setRows('Lista de miembros', [   // the church's member list: Marta (pending registration) and two men to nominate
   ['Hna. Marta Cruz', '', 'Mujer', ''], ['Hno. Tomás Vega', '', 'Hombre', 'No'], ['Hno. Luis Soto', '', 'Hombre', 'No']
 ]);
+// one more position everyone votes on, for the husband-and-wife ballots on one phone
+g.__mock.sheet('Positions').rows.push(['General', 'Ujieres', 'Ushers', 'Todos', 1]);
+g.CacheService.getScriptCache().removeAll(['POSITIONS']);
 const D = g.staffSignIn('111222').token;   // only the Pastor adds names
 const add = (key, names) => names.forEach((n) => { if (!g.staffAddCandidate(D, key, n).ok) throw new Error('seed failed: ' + n); });
 add('caballeros|presidente', ['Hno. Samuel Cruz', 'Hno. Ángel Rivera']);
@@ -47,6 +50,7 @@ add('caballeros|vicepresidente', ['Hno. Samuel Cruz']);   // runs for both; once
 add('damas|presidenta', ['Hna. Lydia Vega', 'Hna. Iris Colón', 'Hna. Gloria Díaz']);
 add('general|obreros', ['Hno. Efraín Torres', 'Hna. Noemí Ramos', 'Hno. David Ortiz', 'Hna. Carmen Ortiz', 'Hno. José Santiago']);
 add('general|lider de los ninos', ['Hna. Rut Méndez']);   // the only candidate: the Pastor declares her elected
+add('general|ujieres', ['Hno. Marcos Pérez', 'Hna. Elsa Ríos']);
 g.staffSignOut(D);
 
 const index = fs.readFileSync(path.join(__dirname, '..', 'dist', 'Index.html'), 'utf8');

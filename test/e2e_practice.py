@@ -127,8 +127,12 @@ try:
             check("TV: drum roll, then the winner big with fireworks (Presidente)",
                   tv.evaluate("document.body.dataset.lastReveal") == "big" and tv.locator(".winner.win-big").count() == 1)
         shot(tv, "10-tv-ganador", full=False)
-        expect(ph.locator(".win-name")).to_be_visible(timeout=15000)
-        check("phone shows the same winner", ph.locator(".win-name").first.inner_text() == tv.locator(".win-name").first.inner_text())
+        # The sample votes are random, so a tie is a real outcome: the phone must show the same thing as the TV
+        expect(ph.locator(".win-name, .win-tie").first).to_be_visible(timeout=15000)
+        if tv.locator(".win-tie").count():
+            check("phone shows the same tie-break", ph.locator(".win-tie").count() == 1 and "Empate" in ph.locator("#app").inner_text())
+        else:
+            check("phone shows the same winner", ph.locator(".win-name").first.inner_text() == tv.locator(".win-name").first.inner_text())
         shot(ph, "11-miembro-ganador")
 
         # A long position name with many names (2 seats): two columns, still no scrolling
@@ -154,7 +158,7 @@ try:
         check("TV: no scrolling with many names", tv.evaluate("document.documentElement.scrollHeight <= innerHeight + 2"))
         shot(tv, "11b-tv-muchos-nombres", full=False)
         ph.locator("[data-pa=sim]").click()
-        expect(tv.locator(".tv-winner .win-name").first).to_be_visible(timeout=60000)
+        expect(tv.locator(".tv-winner").first).to_be_visible(timeout=60000)
         expect(tv.locator("#reveal")).to_have_count(0, timeout=15000); tv.wait_for_timeout(2000)
         nw, tie = tv.locator(".win-name").count(), tv.locator(".win-tie").count()
         check("TV: 2 seats: 2 winners (or a winner and a tie-break), the smaller reveal", (nw == 2 or (nw <= 1 and tie == 1)) and tv.locator(".winner.win-big").count() == 0)

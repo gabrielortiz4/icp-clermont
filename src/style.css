@@ -463,7 +463,15 @@ body.practice.projector #app{padding-bottom:0}
 #modalBody{max-height:88vh;overflow:auto}
 
 /* Full address (registration) */
-fieldset.addr{border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin:0 0 14px}
+fieldset.addr,fieldset.partner{border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin:0 0 14px}
+fieldset.partner legend{font-weight:700;padding:0 6px}
+.ballot{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.ballot:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.ballot-for{margin:6px 0 8px;font-size:18px}
+.door-card{border:2px solid var(--warn,#b26a00)}
+.door-card .member{align-items:flex-start;gap:10px}
+.mini.ok{background:var(--brand);color:#fff}
+.regpeople{text-align:left;display:inline-block;margin:0 0 12px;padding-left:20px}
 fieldset.addr legend{font-weight:700;padding:0 6px}
 .addr-row{display:grid;grid-template-columns:5.5em 1fr;gap:10px}
 .nomrow.locked{opacity:.85;cursor:default}

@@ -471,7 +471,15 @@ body.practice.projector #app{padding-bottom:0}
 #modalBody{max-height:88vh;overflow:auto}
 
 /* Full address (registration) */
-fieldset.addr{border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin:0 0 14px}
+fieldset.addr,fieldset.partner{border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin:0 0 14px}
+fieldset.partner legend{font-weight:700;padding:0 6px}
+.ballot{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.ballot:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.ballot-for{margin:6px 0 8px;font-size:18px}
+.door-card{border:2px solid var(--warn,#b26a00)}
+.door-card .member{align-items:flex-start;gap:10px}
+.mini.ok{background:var(--brand);color:#fff}
+.regpeople{text-align:left;display:inline-block;margin:0 0 12px;padding-left:20px}
 fieldset.addr legend{font-weight:700;padding:0 6px}
 .addr-row{display:grid;grid-template-columns:5.5em 1fr;gap:10px}
 .nomrow.locked{opacity:.85;cursor:default}
@@ -498,7 +506,7 @@ var BOOT = (function () {
   var page = q.get('page') === 'qr' ? (reg.test(q.get('for') || '') ? 'qrRegister' : 'qr') : (reg.test(q.get('page') || '') ? 'register' : 'vote');
   var practice = q.has('practica') || q.has('práctica') || /^pr[aá]ctica$/i.test(q.get('modo') || '');
   return { page: page, url: location.origin + location.pathname, api: "https://script.google.com/macros/s/AKfycbzvz9hbWL76SUvTAryARDmCfV-f-0aPhU9R7YVh18yl9VN9W_Yjoa7ZpT5njM4BxepUcQ/exec", config: null,
-    practice: practice, practiceSrc: "practica.js?v=b6a5cda923" };
+    practice: practice, practiceSrc: "practica.js?v=b16e34bd9e" };
 })();
 </script>
 <script>
@@ -539,21 +547,36 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       fRunPick: 'Escoja primero Hombre o Mujer para ver los puestos.',
       regSubmit: 'Enviar mi registro', sending: 'Enviando…',
       regDoneTitle: '¡Gracias! Recibimos su registro.',
-      regDoneBody: 'La secretaría lo revisará. Cuando esté aprobado(a), podrá votar el día de la elección.',
+      regDoneBody: 'Uno de los líderes lo revisará. Si el día de la votación todavía no está aprobado(a), un líder lo aprobará al entrar.',
       regDoneApproved: 'Su nombre está en la lista de miembros, así que ya está aprobado(a). Podrá votar el día de la elección.',
       onList: '✓ En la lista de miembros', notOnList: '✗ No está en la lista', listAmbiguous: '? Parecido a varios nombres', listUsed: 'Ese nombre ya tiene registro',
       approveListed: function (n) { return 'Aprobar los que están en la lista (' + n + ')'; }, approvedListed: function (n) { return n + ' aprobados.'; },
       lookTitle: 'Actualizar mis datos', lookHelp: 'Escriba su nombre y los últimos 4 dígitos de su teléfono como los registró.',
       fDigits: 'Últimos 4 dígitos de su teléfono', cont: 'Continuar', checking: 'Verificando…',
       updSubmit: 'Guardar cambios', updDoneTitle: 'Sus datos fueron guardados.',
-      updPending: 'Como cambió su nombre, teléfono o grupo, la secretaría debe aprobarlo de nuevo antes de la votación.',
+      updPending: 'Como cambió su nombre o sus 4 números, un líder debe aprobarlo de nuevo.',
       updOk: 'No necesita hacer nada más.',
       // voting
       closedTitle: 'La votación no está abierta', closedBody: 'Cuando los líderes abran la votación en la reunión, esta pantalla le dejará entrar.',
-      signTitle: 'Entrar a votar', signHelp: 'Escriba su nombre como se registró.',
+      signTitle: 'Entrar a votar', signHelp: 'Escriba su nombre como se registró. Si no se registró, escriba su nombre y los últimos 4 números de su teléfono: si está en la lista de miembros entra enseguida; si no, un líder lo aprueba.',
       fGroup: 'Voto como', fRoom: 'Código de la sala', fRoomHelp: 'Son los 4 números que aparecen en la pantalla de la iglesia.',
       enter: 'Entrar',
       hello: function (n) { return 'Dios le bendiga, ' + n; },
+      regOnly: 'Solo necesitamos su nombre, sus apellidos y los últimos 4 números de su teléfono.',
+      fFirst: 'Nombre(s)', fFirstPh: 'Ej.: María', fLast: 'Apellido(s)', fLastPh: 'Ej.: Rodríguez Vega',
+      fDigitsHelp: 'Use estos mismos 4 números el día de la votación.', fDigitsKeep: function (d) { return 'Déjelo en blanco para seguir usando ' + d + '.'; },
+      addPartner: 'Registrar también a mi esposo(a)', addPartnerHelp: 'Para un matrimonio: los dos quedan registrados juntos.',
+      partnerTitle: 'Su esposo(a)', samePhone: 'Usa mi mismo teléfono (los mismos 4 números)', fPartnerDigits: 'Últimos 4 números de su teléfono', partnerErr: 'Esposo(a): ',
+      regDoneTwo: 'Quedaron registrados:', regIsApproved: 'aprobado(a)', regIsPending: 'un líder lo revisará',
+      doorWaitTitle: 'Un momento, por favor', doorWaitBody: 'Uno de los líderes tiene que aprobar su entrada. No cierre esta página: entra sola cuando lo aprueben.', doorCancel: 'Cancelar',
+      addSpouse: '+ Mi esposo(a) vota en este mismo teléfono', addSpouseTitle: 'Agregar a su esposo(a)',
+      addSpouseHelp: 'Escriba su nombre y los últimos 4 números con los que se registró (pueden ser los mismos de usted).',
+      alsoHere: function (n, g) { return 'También vota en este teléfono: ' + n + ' · ' + g; }, ballotFor: function (n) { return 'Voto de ' + n; },
+      spouseWaiting: function (n) { return 'Esperando que un líder apruebe a ' + n + '…'; },
+      doorTitle: function (n) { return n === 1 ? '1 persona espera en la puerta' : n + ' personas esperan en la puerta'; },
+      doorWhy: { pending: 'Registrado, sin aprobar', nomatch: 'No está en la Lista de miembros', ambiguous: 'Se parece a varios nombres de la Lista', used: 'Ese nombre de la Lista ya tiene registro', nolist: 'No hay Lista de miembros' },
+      doorSame: 'Mismos 4 números que:', doorYes: 'Dejar entrar', doorNo: 'No', doorNoQ: '¿No dejar entrar a esta persona?', doorNoBody: 'Su teléfono le dirá que hable con un líder.', doorLetIn: 'Listo: ya puede votar.',
+      wPartial: 'Parcial: en la Lista, sin registro', wDoor: 'Aprobado en la puerta', partialCount: function (n) { return n + ' parcial'; },
       waitTitle: 'Esperando el próximo puesto…', waitBody: 'Deje esta pantalla abierta. Cuando empiece una votación aparecerá aquí sola.',
       signOutVoter: 'Salir', signOutQ: '¿Salir?', signOutBody: 'Tendrá que entrar de nuevo para seguir votando.',
       notYours: function (who) { return 'Esta votación es solo para ' + who + '. Espere el próximo puesto.'; },
@@ -674,7 +697,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         dupPosition: 'Puestos, fila {row}: {text} está repetido.', noPositions: 'La pestaña Positions no tiene puestos.'
       },
       err: {
-        needFullName: 'Escriba su nombre y al menos un apellido.', badDigits: 'Escriba exactamente 4 dígitos.',
+        needFullName: 'Escriba su nombre y al menos un apellido.', needFirst: 'Escriba el nombre.', needLast: 'Escriba al menos un apellido.', samePerson: 'Escriba el nombre de su esposo(a), no el suyo.', needGroup: 'Escoja Caballero, Dama o Joven.', checkinDenied: 'Un líder no aprobó la entrada. Hable con uno de los líderes.', checkinGone: 'Vuelva a escribir su nombre para entrar.', badDigits: 'Escriba exactamente 4 dígitos.',
         badPhone: 'Escriba un teléfono de 10 dígitos.', needGender: 'Escoja Hombre o Mujer.',
         notFound: 'No encontramos ese nombre con esos 4 dígitos. Revise cómo lo escribió.',
         ambiguous: 'Hay más de un miembro con ese nombre. Escriba su nombre completo como se registró.',
@@ -731,17 +754,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       regDoneApproved: 'Your name is on the member list, so you are already approved. You can vote on election day.',
       onList: '✓ On the member list', notOnList: '✗ Not on the list', listAmbiguous: '? Similar to several names', listUsed: 'That name is already registered',
       approveListed: function (n) { return 'Approve everyone on the list (' + n + ')'; }, approvedListed: function (n) { return n + ' approved.'; },
-      regDoneBody: 'The secretary will review it. Once you are approved, you can vote on election day.',
+      regDoneBody: 'One of the leaders will review it. If you are still not approved on voting day, a leader will approve you at the door.',
       lookTitle: 'Update my information', lookHelp: 'Type your name and the last 4 digits of your phone as you registered them.',
       fDigits: 'Last 4 digits of your phone', cont: 'Continue', checking: 'Checking…',
       updSubmit: 'Save changes', updDoneTitle: 'Your information was saved.',
-      updPending: 'Because you changed your name, phone or group, the secretary must approve you again before voting.',
+      updPending: 'Because you changed your name or your 4 digits, a leader must approve you again.',
       updOk: 'Nothing else to do.',
       closedTitle: 'Voting is not open', closedBody: 'When the leaders open voting at the meeting, this screen will let you in.',
-      signTitle: 'Sign in to vote', signHelp: 'Type your name as you registered it.',
+      signTitle: 'Sign in to vote', signHelp: 'Type your name as you registered it. Not registered? Type your name and the last 4 digits of your phone: if you are on the member list you go right in; if not, a leader approves you.',
       fGroup: 'I vote as', fRoom: 'Room code', fRoomHelp: 'The 4 numbers shown on the church screen.',
       enter: 'Sign in',
       hello: function (n) { return 'God bless you, ' + n; },
+      regOnly: 'We only need your first name, last name(s) and the last 4 digits of your phone.',
+      fFirst: 'First name(s)', fFirstPh: 'e.g. Maria', fLast: 'Last name(s)', fLastPh: 'e.g. Rodriguez Vega',
+      fDigitsHelp: 'Use these same 4 digits on voting day.', fDigitsKeep: function (d) { return 'Leave blank to keep using ' + d + '.'; },
+      addPartner: 'Also register my husband or wife', addPartnerHelp: 'For a married couple: both are registered together.',
+      partnerTitle: 'Your husband or wife', samePhone: 'Uses my same phone (the same 4 digits)', fPartnerDigits: 'Last 4 digits of their phone', partnerErr: 'Husband/wife: ',
+      regDoneTwo: 'Registered:', regIsApproved: 'approved', regIsPending: 'a leader will review',
+      doorWaitTitle: 'One moment, please', doorWaitBody: 'One of the leaders needs to approve your entry. Keep this page open: it goes in by itself once approved.', doorCancel: 'Cancel',
+      addSpouse: '+ My husband or wife votes on this same phone', addSpouseTitle: 'Add your husband or wife',
+      addSpouseHelp: 'Type their name and the last 4 digits they registered with (they can be the same as yours).',
+      alsoHere: function (n, g) { return 'Also voting on this phone: ' + n + ' · ' + g; }, ballotFor: function (n) { return n + "'s vote"; },
+      spouseWaiting: function (n) { return 'Waiting for a leader to approve ' + n + '…'; },
+      doorTitle: function (n) { return n === 1 ? '1 person is waiting at the door' : n + ' people are waiting at the door'; },
+      doorWhy: { pending: 'Registered, not approved', nomatch: 'Not on the member list', ambiguous: 'Looks like several names on the list', used: 'That list name is already registered', nolist: 'No member list' },
+      doorSame: 'Same 4 digits as:', doorYes: 'Let in', doorNo: 'No', doorNoQ: 'Not let this person in?', doorNoBody: 'Their phone will tell them to talk to a leader.', doorLetIn: 'Done: they can vote now.',
+      wPartial: 'Partial: on the list, not registered', wDoor: 'Approved at the door', partialCount: function (n) { return n + ' partial'; },
       waitTitle: 'Waiting for the next position…', waitBody: 'Keep this screen open. When a vote starts it will appear here on its own.',
       signOutVoter: 'Sign out', signOutQ: 'Sign out?', signOutBody: 'You will need to sign in again to keep voting.',
       notYours: function (who) { return 'This vote is only for ' + who + '. Wait for the next position.'; },
@@ -858,7 +896,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         dupPosition: 'Positions, row {row}: {text} is listed twice.', noPositions: 'The Positions tab is empty.'
       },
       err: {
-        needFullName: 'Type your first name and at least one last name.', badDigits: 'Type exactly 4 digits.',
+        needFullName: 'Type your first name and at least one last name.', needFirst: 'Type the first name.', needLast: 'Type at least one last name.', samePerson: 'Type your husband or wife’s name, not yours.', needGroup: 'Choose Gentleman, Lady or Youth.', checkinDenied: 'A leader did not approve the entry. Please talk to a leader.', checkinGone: 'Type your name again to go in.', badDigits: 'Type exactly 4 digits.',
         badPhone: 'Type a 10-digit phone number.', needGender: 'Choose Man or Woman.',
         notFound: 'We couldn’t find that name with those 4 digits. Check your spelling.',
         ambiguous: 'More than one member has that name. Type your full name as you registered it.',
@@ -901,8 +939,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(PFX + k); } catch (e) {} }
   };
   var BOOT = window.BOOT || {};
-  var ADDR = [['ra1', 'street'], ['ra2', 'apt'], ['ra3', 'city'], ['ra4', 'state'], ['ra5', 'zip']];
-  function blankForm() { return { name: '', phone: '', gender: '', youth: false, street: '', apt: '', city: '', state: 'FL', zip: '', runFor: [] }; }
+  function blankForm() { return { first: '', last: '', digits: '', partner: false, pfirst: '', plast: '', pdigits: '', psame: false }; }
   var cfg = BOOT.config || {};
   var LOGO = 'data:image/jpeg;base64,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';
   var S = {
@@ -910,11 +947,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     screen: 'loading', sig: '',
     reg: { positions: [], form: blankForm(), token: null, member: null, result: null },
     voter: null, live: null, offset: 0, summary: null,
-    sign: { name: '', digits: '', group: '', room: '' },
+    sign: { name: '', digits: '', group: '', room: '' }, sign2: { name: '', digits: '', group: '' }, door: null,
     staff: { token: store.get('cv.staff', true), role: store.get('cv.role', true), who: store.get('cv.who', true), can: JSON.parse(store.get('cv.can', true) || '[]'),
       tab: 'live', ov: null, data: null, pos: null, cands: null, found: null, pending: null, query: '', editing: null, projector: false }
   };
   try { S.voter = JSON.parse(store.get('cv.voter', true) || 'null'); } catch (e) { S.voter = null; }
+  try { S.door = JSON.parse(store.get('cv.door', true) || 'null'); } catch (e) { S.door = null; }
   if (S.lang !== 'en' && S.lang !== 'es') S.lang = 'es';
   var timers = {};
   function t() { return T[S.lang]; }
@@ -1037,7 +1075,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var r = S.reg.result || {};
       var title = r.update ? t().updDoneTitle : t().regDoneTitle;
       var body = r.update ? (r.needsApproval ? t().updPending : t().updOk) : (r.approved ? t().regDoneApproved : t().regDoneBody);
-      return '<div class="card center"><div class="big-check" aria-hidden="true">✓</div><h2>' + esc(title) + '</h2><p class="muted">' + esc(body) + '</p>' +
+      var two = !r.update && r.people && r.people.length > 1 ? '<p><b>' + esc(t().regDoneTwo) + '</b></p><ul class="regpeople">' + r.people.map(function (x) {
+        return '<li>' + esc(x.name) + ': ' + esc(x.approved ? t().regIsApproved : t().regIsPending) + '</li>'; }).join('') + '</ul>' : '';
+      return '<div class="card center"><div class="big-check" aria-hidden="true">✓</div><h2>' + esc(title) + '</h2>' + two + (two ? '' : '<p class="muted">' + esc(body) + '</p>') +
         '<button class="btn secondary" data-action="regHome">' + esc(t().done) + '</button></div>';
     },
 
@@ -1057,11 +1097,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         field('rc', t().fRoom, textInput('rc', S.sign.room, '', 'tel', ' inputmode="numeric" class="digits"'), t().fRoomHelp) +
         '<button class="btn primary" id="signBtn" type="submit">' + esc(t().enter) + '</button></form></div>' + staffLinkHtml();
     },
+    door: function () {
+      var d = S.door || {};
+      return '<div class="card center"><div class="spinner" style="margin:6px auto 14px"></div><h2>' + esc(t().doorWaitTitle) + '</h2>' +
+        '<p><b>' + esc(d.name || '') + '</b></p><p class="muted">' + esc(t().doorWaitBody) + '</p>' +
+        '<button class="btn linkbtn" data-action="doorCancel">' + esc(t().doorCancel) + '</button></div>';
+    },
+    addSpouse: function () {
+      var s2 = S.sign2;
+      return whoHtml() + '<div class="card"><h2>' + esc(t().addSpouseTitle) + '</h2><p class="muted small">' + esc(t().addSpouseHelp) + '</p>' +
+        '<div id="msg" class="msg bad" role="alert"></div><form id="spouseForm" novalidate>' +
+        field('xn', t().fName, textInput('xn', s2.name, t().fNamePh, 'text', ' autocapitalize="words" spellcheck="false"')) +
+        field('xd', t().fDigits, textInput('xd', s2.digits, '', 'tel', ' inputmode="numeric" class="digits"')) +
+        '<div class="field"><label>' + esc(t().fGroup) + '</label>' + seg('xgroup', [['men', t().men], ['women', t().women], ['youth', t().youth]], s2.group) + '</div>' +
+        '<button class="btn primary" id="spouseBtn" type="submit">' + esc(t().enter) + '</button></form>' +
+        '<button class="btn linkbtn" data-action="spouseBack">' + esc(t().back) + '</button></div>';
+    },
     wait: function () {
       var V = S.voter, live = S.live || {}, r = live.round;
-      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>';
+      var h = whoHtml();
       if (live.open === false) return h + '<div class="card center"><h2>' + esc(t().meetingOver) + '</h2></div>';
-      if (r && r.status === 'open' && !allowed(r, V.group)) {
+      if (V.extraWait) h += '<div class="card center small"><div class="spinner" style="margin:4px auto 8px;width:22px;height:22px"></div>' + esc(t().spouseWaiting(V.extraWait.name)) + '</div>';
+      if (r && r.status === 'open' && !votersFor(r).length) {
         h += '<div class="card center"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
           countdownHtml() + '<p class="muted">' + esc(r.kind === 'nominate' ? t().notYoursProp(whoList(r.who)) : t().notYours(whoList(r.who))) + '</p></div>';
       } else if (r && r.status === 'open') {
@@ -1080,11 +1137,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var chosen = nomList.filter(function (p) { return S.nom.mine[p.key]; }).length;
         h += '<div class="card center"><p><b>' + esc(t().nomCount(chosen, nomList.length)) + '</b></p><button class="btn secondary" data-action="noms">' + esc(t().nomMineBtn) + '</button></div>';
       }
+      if (!V.extra && !V.extraWait) h += '<div class="center"><button class="btn secondary" data-action="addSpouse">' + esc(t().addSpouse) + '</button></div>';
       return h + '<div class="center"><button class="btn linkbtn" data-action="voterOut">' + esc(t().signOutVoter) + '</button></div>';
     },
     noms: function () {
       var V = S.voter, list = openNoms(), mine = (S.nom && S.nom.mine) || {};
-      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
+      var h = whoHtml() +
         incumbentCardHtml() + '<div class="card"><h2>' + esc(t().nomTitle) + '</h2><p class="hint">' + esc(t().nomHelp) + '</p><div id="nomMsg" class="msg" role="status"></div>';
       if (!list.length) h += '<p class="muted">' + esc(t().nomNoneOpen) + '</p>';
       list.forEach(function (p) {
@@ -1105,7 +1163,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     },
     nominate: function () {
       var V = S.voter, r = S.live.round, sent = (V.noms || {})[r.id];
-      return '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
+      return whoHtml() +
         '<div class="card pos"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
         countdownHtml() + '<h3 style="margin-top:10px">' + esc(t().propTitle) + '</h3><p class="hint">' + esc(t().propHelp) + '</p>' +
         '<form id="propForm" novalidate>' + textInput('propName', sent || '', t().propPh, 'text', ' autocapitalize="words" maxlength="60"') +
@@ -1114,21 +1172,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (sent ? '<div class="sent"><div class="sent-big">' + esc(t().propSent) + '</div><div class="sent-small">' + esc(t().propFix) + '</div></div>' : '') + '</div>';
     },
     round: function () {
-      var V = S.voter, r = S.live.round, picks = V.picks[r.id] || [], multi = r.seats > 1;
-      var sent = V.sent[r.id];
-      var h = '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b></div>' +
-        '<div class="card pos"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
-        countdownHtml() + '<p class="hint">' + esc(t().voteFor(r.seats)) + '</p>' +
-        '<div role="' + (multi ? 'group' : 'radiogroup') + '">';
-      r.candidates.forEach(function (c, j) {
-        h += '<button type="button" class="opt" role="' + (multi ? 'checkbox' : 'radio') + '" aria-checked="' + (picks.indexOf(j) >= 0) + '" data-action="pick" data-c="' + j + '">' +
-          '<span class="box" aria-hidden="true"></span><span>' + esc(c) + '</span></button>';
-      });
-      h += '</div><p class="limit" id="limit" hidden></p><div id="msg" class="msg bad" role="alert"></div>' +
-        '<button class="btn primary" id="voteBtn" data-action="sendVote">' + esc(sent ? t().changeVote : t().sendVote) + '</button>' +
-        (sent ? '<div class="sent" id="sentOk"><div class="sent-big">' + esc(t().voteSent) + '</div><div class="sent-small">' + esc(t().voteFix) + '</div></div>' +
-          '<div class="unsaved" id="sentChanged" role="alert" hidden>' + esc(t().voteNotChanged) + '</div>' : '') + '</div>';
-      return h;
+      var V = S.voter, r = S.live.round, list = votersFor(r), named = !!V.extra;
+      var h = whoHtml() + '<div class="card pos"><span class="listbadge">' + esc(listLabel(r)) + '</span><h2>' + esc(posName(r)) + '</h2>' +
+        countdownHtml() + '<p class="hint">' + esc(t().voteFor(r.seats)) + '</p>';
+      list.forEach(function (x) { h += ballotHtml(r, x.v, x.i, named); });
+      return h + '</div>';
     },
 
     /* ---------------- staff ---------------- */
@@ -1145,36 +1193,59 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     qrRegister: function () { return posterHtml(true); }
   };
 
+  function alertLine(text) {   // a short message on top of the wait screen
+    var w = document.querySelector('.who');
+    if (w && text) w.insertAdjacentHTML('afterend', '<div class="msg bad" role="alert">' + esc(text) + '</div>');
+  }
+  function whoHtml() {
+    var V = S.voter;
+    return '<div class="who">' + esc(t().hello(V.name)) + ' · <b>' + esc(groupLabel(V.group)) + '</b>' +
+      (V.extra ? '<div class="small">' + esc(t().alsoHere(V.extra.name, groupLabel(V.extra.group))) + '</div>' : '') + '</div>';
+  }
+  // Who on this phone votes in this round: the person signed in, and the husband or wife added on the same phone.
+  function votersFor(r) {
+    var V = S.voter, out = [];
+    if (!r || r.kind === 'nominate') return allowed(r || {}, V.group) ? [{ v: V, i: 0 }] : [];
+    if (allowed(r, V.group)) out.push({ v: V, i: 0 });
+    if (V.extra && allowed(r, V.extra.group)) out.push({ v: V.extra, i: 1 });
+    return out;
+  }
+  // One ballot. On a phone shared by a couple there are two, each saved under that person's own sign-in.
+  function ballotHtml(r, v, i, named) {
+    var picks = v.picks[r.id] || [], multi = r.seats > 1, sent = v.sent[r.id], sfx = i ? '1' : '';
+    var h = (named ? '<div class="ballot"><h3 class="ballot-for">' + esc(t().ballotFor(v.name)) + '</h3>' : '') + '<div role="' + (multi ? 'group' : 'radiogroup') + '">';
+    r.candidates.forEach(function (c, j) {
+      h += '<button type="button" class="opt" role="' + (multi ? 'checkbox' : 'radio') + '" aria-checked="' + (picks.indexOf(j) >= 0) + '" data-action="pick" data-c="' + j + '" data-v="' + i + '">' +
+        '<span class="box" aria-hidden="true"></span><span>' + esc(c) + '</span></button>';
+    });
+    h += '</div><p class="limit" id="limit' + sfx + '" hidden></p><div id="msg' + sfx + '" class="msg bad" role="alert"></div>' +
+      '<button class="btn primary" id="voteBtn' + sfx + '" data-action="sendVote" data-v="' + i + '">' + esc(sent ? t().changeVote : t().sendVote) + '</button>' +
+      (sent ? '<div class="sent" id="sentOk' + sfx + '"><div class="sent-big">' + esc(t().voteSent) + '</div><div class="sent-small">' + esc(t().voteFix) + '</div></div>' +
+        '<div class="unsaved" id="sentChanged' + sfx + '" role="alert" hidden>' + esc(t().voteNotChanged) + '</div>' : '');
+    return h + (named ? '</div>' : '');
+  }
   function staffLinkHtml() { return '<div class="foot"><button class="btn linkbtn" data-action="staff">' + esc(t().staffLink) + '</button></div>'; }
 
+  // Registration: first name, last name(s), last 4 digits (Pastor, Dec 11 2026). A couple can register together.
   function regFormHtml(update) {
-    var f = S.reg.form, g = groupOf(f.gender, f.youth);
-    var runs = '';
-    if (!f.gender) runs = '<p class="hint">' + esc(t().fRunPick) + '</p>';
-    else {
-      var lastList = '';
-      S.reg.positions.filter(function (p) { return allowed(p, g); }).forEach(function (p) {
-        if (p.lista !== lastList) { runs += '<div class="grouphead">' + esc(p.lista) + '</div>'; lastList = p.lista; }
-        var on = f.runFor.indexOf(p.key) >= 0;
-        runs += '<button type="button" class="opt" role="checkbox" aria-checked="' + on + '" data-action="runFor" data-key="' + esc(p.key) + '"><span class="box" aria-hidden="true"></span><span>' + esc(posName(p)) + '</span></button>';
-      });
-    }
-    var m = S.reg.member;
-    return '<div class="card"><h2>' + esc(update ? t().lookTitle : t().regNew) + '</h2>' +
+    var f = S.reg.form, m = S.reg.member;
+    var h = '<div class="card"><h2>' + esc(update ? t().lookTitle : t().regNew) + '</h2>' + (update ? '' : '<p class="hint">' + esc(t().regOnly) + '</p>') +
       '<div id="msg" class="msg bad" role="alert"></div><form id="regForm" novalidate>' +
-      field('rn', t().fName, textInput('rn', f.name, t().fNamePh, 'text', ' autocapitalize="words"')) +
-      field('rp', t().fPhone, textInput('rp', f.phone, update ? '' : t().fPhonePh, 'tel', ' inputmode="tel"'), update && m ? t().fPhoneKeep(m.phoneLast4) : '') +
-      '<div class="field"><label>' + esc(t().fGender) + '</label>' + seg('gender', [['men', t().fMan], ['women', t().fWoman]], f.gender) + '</div>' +
-      '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!f.youth + '" data-action="youth"><span class="box" aria-hidden="true"></span><span>' + esc(t().fYouth) + '</span></button>' +
-      '<p class="hint">' + esc(t().fYouthHelp) + '</p></div>' +
-      '<fieldset class="addr"><legend>' + esc(t().fAddress) + '</legend><p class="hint">' + esc(update ? t().fAddressKeep : t().fAddrHelp) + '</p>' +
-      field('ra1', t().fStreet, textInput('ra1', f.street, t().fStreetPh, 'text', ' autocapitalize="words" autocomplete="address-line1"')) +
-      field('ra2', t().fApt, textInput('ra2', f.apt, '', 'text', ' autocomplete="address-line2"')) +
-      field('ra3', t().fCity, textInput('ra3', f.city, t().fCityPh, 'text', ' autocapitalize="words" autocomplete="address-level2"')) +
-      '<div class="addr-row">' + field('ra4', t().fState, textInput('ra4', f.state, 'FL', 'text', ' maxlength="2" autocapitalize="characters" autocomplete="address-level1"')) +
-      field('ra5', t().fZip, textInput('ra5', f.zip, t().fZipPh, 'text', ' inputmode="numeric" maxlength="5" autocomplete="postal-code"')) + '</div></fieldset>' +
-      '<div class="field"><label>' + esc(t().fRun) + '</label><p class="hint">' + esc(t().fRunHelp) + '</p><div id="runs">' + runs + '</div></div>' +
-      '<button class="btn primary" type="submit" id="regBtn">' + esc(update ? t().updSubmit : t().regSubmit) + '</button></form>' +
+      field('rf', t().fFirst, textInput('rf', f.first, t().fFirstPh, 'text', ' autocapitalize="words" autocomplete="given-name"')) +
+      field('rl', t().fLast, textInput('rl', f.last, t().fLastPh, 'text', ' autocapitalize="words" autocomplete="family-name"')) +
+      field('rd', t().fDigits, textInput('rd', f.digits, '', 'tel', ' inputmode="numeric" class="digits" autocomplete="off"'), update && m ? t().fDigitsKeep(m.phoneLast4) : t().fDigitsHelp);
+    if (!update) {
+      h += '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!f.partner + '" data-action="regPartner"><span class="box" aria-hidden="true"></span><span>' + esc(t().addPartner) + '</span></button>' +
+        '<p class="hint">' + esc(t().addPartnerHelp) + '</p></div>';
+      if (f.partner) {
+        h += '<fieldset class="partner"><legend>' + esc(t().partnerTitle) + '</legend>' +
+          field('pf', t().fFirst, textInput('pf', f.pfirst, '', 'text', ' autocapitalize="words"')) +
+          field('pl', t().fLast, textInput('pl', f.plast, '', 'text', ' autocapitalize="words"')) +
+          '<div class="field"><button type="button" class="opt" role="checkbox" aria-checked="' + !!f.psame + '" data-action="regSame"><span class="box" aria-hidden="true"></span><span>' + esc(t().samePhone) + '</span></button></div>' +
+          (f.psame ? '' : field('pd', t().fPartnerDigits, textInput('pd', f.pdigits, '', 'tel', ' inputmode="numeric" class="digits" autocomplete="off"'))) + '</fieldset>';
+      }
+    }
+    return h + '<button class="btn primary" type="submit" id="regBtn">' + esc(update ? t().updSubmit : t().regSubmit) + '</button></form>' +
       '<button class="btn linkbtn" data-action="regHome">' + esc(t().back) + '</button></div>';
   }
 
@@ -1478,12 +1549,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<button class="btn secondary" data-action="projector" style="margin-top:12px">' + esc(t().projector) + '</button>' +
         '<div class="row" style="margin-top:8px"><button class="btn secondary" data-action="present">' + esc(st.presentOpen ? t().presentClose : t().presentOpen) + '</button>' +
         (can('meeting') ? '<button class="btn secondary" data-action="newCode">' + esc(t().newCode) + '</button>' : '') + '</div></div>';
+      h += doorHtml(d.checkins);   // people waiting at the door come first, above the present list
       if (st.presentOpen) h += presentHtml();
     }
     if (r && r.status === 'open') h += liveBannerHtml(r);
     h += positionsHtml(r);
     if (m && m.open && can('meeting')) h += '<div class="card"><button class="btn secondary" data-action="closeMeeting">' + esc(t().closeMeeting) + '</button></div>';
     return h;
+  }
+  // Phones waiting at the door for one of the 4 leaders (not registered, or registered but not approved).
+  function doorHtml(list) {
+    if (!list || !list.length) return '';
+    return '<div class="card door-card"><h3>' + esc(t().doorTitle(list.length)) + '</h3>' + list.map(function (c) {
+      return '<div class="member"><div><div class="nm">' + esc(c.name) + ' <span class="small muted">···' + esc(c.last4) + '</span></div>' +
+        '<span class="small muted">' + esc(groupLabel(c.group)) + ' · ' + esc(t().doorWhy[c.why] || '') + '</span>' +
+        (c.same && c.same.length ? '<div class="small"><b>' + esc(t().doorSame) + '</b> ' + esc(c.same.join(', ')) + '</div>' : '') + '</div>' +
+        (can('members') ? '<div class="row" style="gap:6px;flex:0 0 auto"><button class="mini ok" data-action="doorYes" data-id="' + esc(c.ticket) + '">' + esc(t().doorYes) + '</button>' +
+          '<button class="mini" data-action="doorNo" data-id="' + esc(c.ticket) + '">' + esc(t().doorNo) + '</button></div>' : '') + '</div>';
+    }).join('') + '</div>';
   }
   function presentHtml() {
     var pr = S.staff.present, h = '<div class="card present-card"><h3>' + esc(t().present) + '</h3>';
@@ -1495,7 +1578,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       h += '<div class="grouphead">' + esc(g[1]) + ' · ' + list.length + '</div>';
       list.forEach(function (x) {
         h += '<div class="member"><div><div class="nm">' + esc(x.name) + '</div><span class="small muted">' + esc(x.at) + '</span>' +
-          (x.n > 1 ? ' <span class="badge b-warn">' + esc(t().signedTimes(x.n)) + '</span>' : '') + '</div>' +
+          (x.n > 1 ? ' <span class="badge b-warn">' + esc(t().signedTimes(x.n)) + '</span>' : '') +
+          (x.w === 'list' ? ' <span class="badge b-warn">' + esc(t().wPartial) + '</span>' : x.w === 'door' ? ' <span class="badge">' + esc(t().wDoor) + '</span>' : '') + '</div>' +
           (can('members') ? '<button class="mini" data-action="kick" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '">' + esc(t().kick) + '</button>' : '') + '</div>';
       });
     });
@@ -1515,7 +1599,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (st.tab === 'live' && !st.pos && st.presentOpen && !(document.activeElement && /^(addName|resetWord)$/.test(document.activeElement.id))) { stopTimers(); render(); }
     });
   }
-  function presentSplit(p) { return esc(t().men) + ' ' + p.men + ' · ' + esc(t().women) + ' ' + p.women + ' · ' + esc(t().youth) + ' ' + p.youth; }
+  function presentSplit(p) { return esc(t().men) + ' ' + p.men + ' · ' + esc(t().women) + ' ' + p.women + ' · ' + esc(t().youth) + ' ' + p.youth + (p.partial ? ' · ' + esc(t().partialCount(p.partial)) : ''); }
   function summaryFor(key) {
     var sum = (S.staff.data && S.staff.data.summary) || [];
     for (var i = 0; i < sum.length; i++) if (sum[i].key === key) return sum[i];
@@ -1584,6 +1668,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var st = S.staff, d = st.data, m = d.meeting, live = d.live || {}, r = live.round, p = summaryFor(key);
     var mine = r && r.posKey === key, running = r && r.status === 'open';
     var h = '<button class="backbtn" data-action="backToList">‹ ' + esc(t().backToList) + '</button>';
+    if (m && m.open) h += doorHtml(d.checkins);   // people at the door are seen from every screen
     if (running && !mine) h += liveBannerHtml(r);
     h += '<div class="card poshead"><span class="listbadge">' + esc(p.lista) + ' · ' + esc(whoLabel(p.who)) + '</span>' +
       '<h2 class="pos-h">' + esc(posName(p)) + (mine && r.tieOf ? ' <span class="badge b-warn">' + esc(t().startTie) + '</span>' : '') + '</h2>' +
@@ -1859,8 +1944,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       $('signForm').addEventListener('submit', function (e) { e.preventDefault(); voterSignIn(); });
       if (S.flash) { setMsg(S.flash); S.flash = null; }
     },
+    door: function () { timers.door = setTimeout(doorPoll, 2500); },
+    addSpouse: function () {
+      digitsOnly('xd', 4);
+      ['xn', 'xd'].forEach(function (id) { $(id).addEventListener('input', function () { S.sign2[id === 'xn' ? 'name' : 'digits'] = $(id).value; }); });
+      $('spouseForm').addEventListener('submit', function (e) { e.preventDefault(); spouseSignIn(); });
+      schedulePoll(2500);
+    },
     wait: function () {
       tickCountdown(); timers.tick = setInterval(tickCountdown, 250); schedulePoll(2500); reveal(S.live && S.live.show, false);
+      if (S.voter.extraWait) timers.spouse = setTimeout(spousePoll, 3000);
+      if (S.flash) { var f = S.flash; S.flash = null; setTimeout(function () { alertLine(f); }, 0); }
       if (cfg.nominations_on_phone && !S.nom && !S.nomLoading && S.live && S.live.open) {   // signed in earlier (page reopened): load the nominations card
         S.nomLoading = true;
         call('voterNominationInfo', S.voter.token).then(function (res) { S.nomLoading = false; if (res.ok) { S.nom = nomLoaded(res); if (S.screen === 'wait' && (openNoms().length || incItems().length)) { stopTimers(); render(); } } });
@@ -1879,6 +1973,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       schedulePoll(4000);
     },
     round: function () {
+      if (S.voter.extraWait) timers.spouse = setTimeout(spousePoll, 3000);
       timers.tick = setInterval(function () {
         if (tickCountdown() <= 0) { decideVoter(); }
       }, 250);
@@ -1911,9 +2006,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function bindRegForm(update) {
     var f = S.reg.form;
-    digitsOnly('rp', 11);
-    [['rn', 'name'], ['rp', 'phone']].concat(ADDR).forEach(function (x) { $(x[0]).addEventListener('input', function () { f[x[1]] = $(x[0]).value; }); });
-    digitsOnly('ra5', 5);
+    digitsOnly('rd', 4); if ($('pd')) digitsOnly('pd', 4);
+    [['rf', 'first'], ['rl', 'last'], ['rd', 'digits'], ['pf', 'pfirst'], ['pl', 'plast'], ['pd', 'pdigits']].forEach(function (x) {
+      var el = $(x[0]); if (el) el.addEventListener('input', function () { f[x[1]] = el.value; });
+    });
     $('regForm').addEventListener('submit', function (e) { e.preventDefault(); regSubmit(update); });
   }
 
@@ -1934,24 +2030,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     call('memberLookup', name, digits).then(function (res) {
       busyBtn('lookBtn');
       if (!res.ok) return setMsg(errText(res.code));
-      S.reg.token = res.token; S.reg.member = res.member; S.reg.positions = res.positions;
-      S.reg.form = Object.assign(blankForm(), { name: res.member.name, gender: res.member.gender, youth: res.member.youth, runFor: res.runFor });
+      S.reg.token = res.token; S.reg.member = res.member;
+      S.reg.form = Object.assign(blankForm(), { first: res.member.first, last: res.member.last });
       go('regUpdate');
     });
   }
   function regSubmit(update) {
     var f = S.reg.form;
-    if (!f.gender) return setMsg(errText('needGender'));
-    var g = groupOf(f.gender, f.youth);
-    var runFor = f.runFor.filter(function (k) { return S.reg.positions.some(function (p) { return p.key === k && allowed(p, g); }); });
-    var payload = { name: f.name, phone: f.phone, gender: f.gender === 'men' ? 'Hombre' : 'Mujer', youth: !!f.youth, street: f.street, apt: f.apt, city: f.city, state: f.state, zip: f.zip, runFor: runFor };
-    if (update && !f.street && !f.city && !f.zip) { delete payload.street; delete payload.apt; delete payload.city; delete payload.state; delete payload.zip; }   // blank = keep
+    var payload = { first: f.first, last: f.last, last4: f.digits };
+    if (!update && f.partner) payload.partner = { first: f.pfirst, last: f.plast, last4: f.psame ? f.digits : f.pdigits };
     busyBtn('regBtn', t().sending);
     var p = update ? call('memberUpdate', S.reg.token, payload) : call('publicRegister', payload);
     p.then(function (res) {
       busyBtn('regBtn');
-      if (!res.ok) { if (res.code === 'sessionExpired') { S.flash = errText(res.code); return go('regLookup'); } return setMsg(errText(res.code)); }
-      S.reg.result = { update: update, needsApproval: !!res.needsApproval, approved: !!res.approved };
+      if (!res.ok) { if (res.code === 'sessionExpired') { S.flash = errText(res.code); return go('regLookup'); } return setMsg((res.partner ? t().partnerErr : '') + errText(res.code)); }
+      S.reg.result = { update: update, needsApproval: !!res.needsApproval, approved: !!res.approved, people: res.people || null };
       S.reg.form = blankForm();
       S.reg.token = null; S.sign = { name: '', digits: '', group: '', room: '' };
       go('regDone');
@@ -1963,6 +2056,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* ================================================================ */
   function startVote() {
     if (S.voter && S.voter.token) { go('loading'); return pollLive(); }
+    if (S.door && S.door.ticket) return go('door');
     call('getPublicState').then(function (res) {
       if (S.screen === 'staff' || S.screen === 'staffPin') return;
       if (!res.ok) return go('error');
@@ -1989,11 +2083,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!S.voter) return startVote();
     var live = S.live;
     if (!live || live.meetingId !== S.voter.meetingId) { forgetVoter(); return startVote(); }
-    var myId = String(S.voter.token || '').split('.')[1];
-    if (live.kicked && myId && live.kicked.indexOf(myId) >= 0) { forgetVoter(); S.flash = t().err.removed; return startVote(); }
+    var idOf = function (v) { return String((v && v.token) || '').split('.')[1]; };
+    var gone = function (v) { var x = idOf(v); return !!(v && live.kicked && x && live.kicked.indexOf(x) >= 0); };
+    if (gone(S.voter.extra)) { S.voter.extra = null; store.set('cv.voter', JSON.stringify(S.voter), true); }
+    if (gone(S.voter)) {
+      if (!S.voter.extra) { forgetVoter(); S.flash = t().err.removed; return startVote(); }
+      S.voter = Object.assign(S.voter.extra, { meetingId: S.voter.meetingId, room: S.voter.room });   // the spouse keeps voting on this phone
+      store.set('cv.voter', JSON.stringify(S.voter), true);
+    }
     var r = live.round;
     var screen = 'wait';
-    if (r && r.status === 'open' && serverNow() < r.endsAt && allowed(r, S.voter.group)) screen = r.kind === 'nominate' ? 'nominate' : 'round';
+    if (r && r.status === 'open' && serverNow() < r.endsAt && votersFor(r).length) screen = r.kind === 'nominate' ? 'nominate' : 'round';
+    if (S.screen === 'addSpouse' && screen === 'wait') { schedulePoll(2500); return; }   // typing the spouse's name: do not redraw
     var sig = screen + '|' + (r ? r.id + r.status + r.endsAt : '') + '|' + (live.show ? live.show.id : '') + '|' + live.open + '|' + (live.nominees ? live.nominees.join(',') : '');
     var nextPoll = live.open === false ? 15000 : (screen === 'round' ? 4000 : 2500);
     if (S.nom && incItems().length && !S.nomLoading) {   // a leader confirmed an incumbent: refresh this phone's answer
@@ -2030,30 +2131,82 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     call('voterSignIn', s.name, s.digits, s.group, s.room).then(function (res) {
       busyBtn('signBtn');
       if (!res.ok) { if (res.code === 'notOpen') return startVote(); return setMsg(errText(res.code)); }
-      S.voter = { token: res.token, name: res.voterName, group: res.group, meetingId: res.token.split('.')[0], picks: {}, sent: {} };
-      S.nom = null; S.nomAuto = !!cfg.nominations_on_phone;   // right after signing in: the nominations screen
-      store.set('cv.voter', JSON.stringify(S.voter), true);
-      S.sign = { name: '', digits: '', group: '', room: '' };
+      if (res.waiting) {   // a leader has to let this person in
+        S.door = { ticket: res.ticket, name: res.voterName, room: s.room };
+        store.set('cv.door', JSON.stringify(S.door), true);
+        return go('door');
+      }
+      becomeVoter(res, s.room);
+    });
+  }
+  function becomeVoter(res, room) {
+    S.voter = { token: res.token, name: res.voterName, group: res.group, meetingId: res.token.split('.')[0], picks: {}, sent: {}, room: room };
+    S.nom = null; S.nomAuto = !!cfg.nominations_on_phone;   // right after signing in: the nominations screen
+    store.set('cv.voter', JSON.stringify(S.voter), true);
+    S.door = null; store.del('cv.door', true);
+    S.sign = { name: '', digits: '', group: '', room: '' };
+    go('loading'); pollLive();
+  }
+  // Waiting at the door: ask every few seconds whether a leader said yes.
+  function doorPoll() {
+    var d = S.door;
+    if (!d) return;
+    call('voterCheckinPoll', d.ticket).then(function (res) {
+      if (S.screen !== 'door' || S.door !== d) return;
+      if (res.ok && res.token) return becomeVoter(res, d.room);
+      if (res.ok) { timers.door = setTimeout(doorPoll, 3000); return; }
+      if (res.code === 'network' || res.code === 'busy') { timers.door = setTimeout(doorPoll, 4000); return; }
+      S.door = null; store.del('cv.door', true);
+      S.flash = errText(res.code); go('loading'); startVote();
+    });
+  }
+  // A husband or wife on the same phone: their own sign-in, kept next to the first one.
+  function spouseSignIn() {
+    var s2 = S.sign2, V = S.voter;
+    s2.name = $('xn').value.trim(); s2.digits = $('xd').value;
+    if (!s2.group) return setMsg(t().fGroup + '…');
+    busyBtn('spouseBtn', t().checking);
+    call('voterSignIn', s2.name, s2.digits, s2.group, V.room || '').then(function (res) {
+      busyBtn('spouseBtn');
+      if (!res.ok) return setMsg(errText(res.code));
+      if (res.token && res.token.split('.')[1] === String(V.token).split('.')[1]) return setMsg(errText('samePerson'));
+      if (res.waiting) V.extraWait = { ticket: res.ticket, name: res.voterName };
+      else V.extra = { token: res.token, name: res.voterName, group: res.group, picks: {}, sent: {} };
+      store.set('cv.voter', JSON.stringify(V), true);
       go('loading'); pollLive();
     });
   }
-  function forgetVoter() { S.voter = null; S.nom = null; S.nomAuto = false; store.del('cv.voter', true); }
+  function spousePoll() {
+    var V = S.voter, w = V && V.extraWait;
+    if (!w) return;
+    call('voterCheckinPoll', w.ticket).then(function (res) {
+      if (!S.voter || S.voter.extraWait !== w) return;
+      if (res.ok && res.token) { V.extra = { token: res.token, name: res.voterName, group: res.group, picks: {}, sent: {} }; V.extraWait = null; }
+      else if (res.ok || res.code === 'network' || res.code === 'busy') { timers.spouse = setTimeout(spousePoll, 3000); return; }
+      else { V.extraWait = null; S.flash = errText(res.code); }
+      store.set('cv.voter', JSON.stringify(V), true);
+      if (S.screen === 'wait' || S.screen === 'round') { S.sig = null; stopTimers(); render(); }
+    });
+  }
+  function forgetVoter() { S.voter = null; S.nom = null; S.nomAuto = false; store.del('cv.voter', true); S.door = null; store.del('cv.door', true); }
 
+  function voterAt(i) { return +i ? S.voter.extra : S.voter; }
   function pick(el) {
-    var r = S.live.round, j = +el.getAttribute('data-c');
-    var sel = (S.voter.picks[r.id] = S.voter.picks[r.id] || []);
-    var at = sel.indexOf(j), limit = $('limit');
+    var r = S.live.round, j = +el.getAttribute('data-c'), i = +el.getAttribute('data-v') || 0, sfx = i ? '1' : '', V = voterAt(i);
+    if (!V) return;
+    var sel = (V.picks[r.id] = V.picks[r.id] || []);
+    var at = sel.indexOf(j), limit = $('limit' + sfx);
     limit.hidden = true;
     if (at >= 0) sel.splice(at, 1);
     else if (r.seats === 1) { sel.length = 0; sel.push(j); }
     else if (sel.length < r.seats) sel.push(j);
     else { limit.textContent = t().maxReached(r.seats); limit.hidden = false; return; }
-    document.querySelectorAll('.opt[data-c]').forEach(function (b) { b.setAttribute('aria-checked', String(sel.indexOf(+b.getAttribute('data-c')) >= 0)); });
-    var sent = S.voter.sent[r.id];
+    document.querySelectorAll('.opt[data-c][data-v="' + i + '"]').forEach(function (b) { b.setAttribute('aria-checked', String(sel.indexOf(+b.getAttribute('data-c')) >= 0)); });
+    var sent = V.sent[r.id];
     if (sent) {   // already voted: say clearly whether the new choice is saved yet
       var same = sent.length === sel.length && sent.every(function (x) { return sel.indexOf(x) >= 0; });
-      if ($('sentOk')) $('sentOk').hidden = !same;
-      if ($('sentChanged')) $('sentChanged').hidden = same;
+      if ($('sentOk' + sfx)) $('sentOk' + sfx).hidden = !same;
+      if ($('sentChanged' + sfx)) $('sentChanged' + sfx).hidden = same;
     }
   }
   /* ---------------- phone nominations ---------------- */
@@ -2168,25 +2321,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       (list.length ? '<ol class="namelist">' + list.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ol><p class="muted center">' + esc(t().propClosedBody) + '</p>'
         : '<p class="muted">' + esc(t().propNone) + '</p>') + '</div>';
   }
-  function sendVote() {
-    var r = S.live.round, sel = S.voter.picks[r.id] || [];
-    if (!sel.length) return setMsg(t().pickFirst);
-    busyBtn('voteBtn', t().sending);
+  function sendVote(el) {
+    var i = +(el && el.getAttribute('data-v')) || 0, sfx = i ? '1' : '', V = voterAt(i);
+    var r = S.live.round, sel = (V && V.picks[r.id]) || [];
+    if (!V) return;
+    if (!sel.length) return setMsg(t().pickFirst, 'bad', 'msg' + sfx);
+    busyBtn('voteBtn' + sfx, t().sending);
     var attempt = 0;
     var once = function () {
       attempt++;
-      return call('voterVote', S.voter.token, r.id, sel.slice()).then(function (res) {
+      return call('voterVote', V.token, r.id, sel.slice()).then(function (res) {
         if (res.ok) {
-          S.voter.sent[r.id] = sel.slice();
+          V.sent[r.id] = sel.slice();
           store.set('cv.voter', JSON.stringify(S.voter), true);
           if (S.screen === 'round') { stopTimers(); render(); }
           return;
         }
         if ((res.code === 'network' || res.code === 'busy') && attempt < 12 && serverNow() < r.endsAt) return new Promise(function (ok) { setTimeout(ok, 250 + Math.random() * 450); }).then(once);
-        busyBtn('voteBtn');
+        busyBtn('voteBtn' + sfx);
+        if ((res.code === 'removed' || res.code === 'sessionExpired') && i) { S.voter.extra = null; store.set('cv.voter', JSON.stringify(S.voter), true); stopTimers(); render(); return; }
         if (res.code === 'removed') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
         if (res.code === 'sessionExpired') { forgetVoter(); S.flash = errText(res.code); return startVote(); }
-        setMsg(errText(res.code));
+        setMsg(errText(res.code), 'bad', 'msg' + sfx);
       });
     };
     once();
@@ -2231,7 +2387,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     clearTimeout(timers.staff);
     var d = S.staff.data, r = d && d.live && d.live.round;
     var running = r && r.status === 'open';
-    timers.staff = setTimeout(S.staff.projector ? projectorPoll : loadStaffLive, running ? 2000 : 5000);
+    var door = d && d.checkins && d.checkins.length;
+    timers.staff = setTimeout(S.staff.projector ? projectorPoll : loadStaffLive, running ? 2000 : (door ? 3000 : 5000));
   }
 
   function staffSig() {
@@ -2241,7 +2398,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return [S.staff.tab, d.meeting && d.meeting.open, d.meeting && d.meeting.code, r ? r.id + r.status + r.endsAt : '', d.live && d.live.show ? d.live.show.id : '',
       JSON.stringify(d.summary.map(function (p) { return p.state + p.rounds; })), S.staff.pos, S.staff.cands ? S.staff.cands.length : -1,
       S.staff.pos ? !!((d.nominations || {})[S.staff.pos] || {}).people : '', S.staff.pos ? '' : Object.keys(d.nominations || {}).map(function (k) { return k + d.nominations[k].people; }).join(','),
-      S.staff.pos ? '' : JSON.stringify(d.cands || null)].join('|');
+      S.staff.pos ? '' : JSON.stringify(d.cands || null), (d.checkins || []).map(function (c) { return c.ticket; }).join(',')].join('|');
   }
 
   function loadStaffLive() {
@@ -2398,7 +2555,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var val = el.getAttribute('data-val');
       el.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
       if (segName === 'group') S.sign.group = val;
-      if (segName === 'gender') { S.reg.form.gender = val; refreshRuns(); }
+      if (segName === 'xgroup') S.sign2.group = val;
       if (segName === 'egender') { S.staff.editing.gender = val; keepEdit(); }
       if (segName === 'estatus') S.staff.editing.status = val;
       return;
@@ -2413,15 +2570,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       case 'regHome': S.reg.form = blankForm(); go('regHome'); break;
       case 'regNew': go('regForm'); break;
       case 'regLookup': go('regLookup'); break;
-      case 'youth': S.reg.form.youth = !S.reg.form.youth; el.setAttribute('aria-checked', String(S.reg.form.youth)); refreshRuns(); break;
-      case 'runFor':
-        var rf = S.reg.form.runFor, at = rf.indexOf(key);
-        if (at >= 0) rf.splice(at, 1); else rf.push(key);
-        el.setAttribute('aria-checked', String(at < 0));
-        break;
+      case 'regPartner': S.reg.form.partner = !S.reg.form.partner; stopTimers(); render(); if (S.reg.form.partner && $('pf')) $('pf').focus(); break;
+      case 'regSame': S.reg.form.psame = !S.reg.form.psame; stopTimers(); render(); break;
       // voting
       case 'pick': pick(el); break;
-      case 'sendVote': sendVote(); break;
+      case 'sendVote': sendVote(el); break;
+      case 'doorCancel': S.door = null; store.del('cv.door', true); go('loading'); startVote(); break;
+      case 'addSpouse': S.sign2 = { name: '', digits: '', group: '' }; go('addSpouse'); break;
+      case 'spouseBack': go('loading'); pollLive(); break;
+      case 'doorYes': act('staffCheckin', [id, true], t().doorLetIn, function () { loadStaffLive(); }); break;
+      case 'doorNo': confirmBox(t().doorNoQ, t().doorNoBody, t().doorNo, true).then(function (y) { if (y) act('staffCheckin', [id, false], null, function () { loadStaffLive(); }); }); break;
       case 'noms': showNoms(false); break;
       case 'incAns':
         var ansVal = el.getAttribute('data-val');
@@ -2537,11 +2695,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   });
 
-  function refreshRuns() {
-    var f = S.reg.form;
-    if ($('rn')) { f.name = $('rn').value; f.phone = $('rp').value; ADDR.forEach(function (x) { if ($(x[0])) f[x[1]] = $(x[0]).value; }); }
-    render();
-  }
   function keepEdit() {
     var e = S.staff.editing;
     if (!e) return;

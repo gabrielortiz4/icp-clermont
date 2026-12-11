@@ -101,60 +101,64 @@ test('doGet routes vote, registration and both posters', () => {
 });
 
 console.log('Registration and updates');
-test('a man registers and runs for Caballeros + Obreros; Damas is ignored; waits for approval', () => {
+test('registration asks only first name, last name(s) and the last 4 digits (Pastor, Dec 11 2026)', () => {
   const ctx = ready(); const { g, SE } = ctx;
-  const info = g.getRegisterInfo();
-  assert.strictEqual(info.positions.length, 14);
-  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '407-555-2020', gender: 'Hombre', youth: false, address: '9 Elm St', runFor: [KEY.cabPres, KEY.obreros, KEY.damPres] }).ok);
-  const m = g.staffFindMember(SE, 'efrain').members[0];
-  same([m.status, m.youth, m.runFor.sort()], ['pending', false, [KEY.cabPres, KEY.obreros].sort()]);
-  const c = g.staffCandidates(SE, KEY.cabPres).candidates;
-  same(c.map((x) => [x.name, x.state, x.source]), [['Efraín Torres', 'waiting', 'Registro']]);
-  assert.ok(g.staffSetStatus(SE, m.id, 'approved').ok);
-  same(g.staffCandidates(SE, KEY.cabPres).candidates.map((x) => x.state), ['active']);
-});
-test('youth can run only for the Jóvenes list (and Todos)', () => {
-  const { g, SE } = ready();
-  assert.ok(g.publicRegister({ ...ADDR, name: 'Joel Ramos', phone: '4075553030', gender: 'Hombre', youth: true, runFor: [KEY.jovPres, KEY.cabPres, KEY.kids] }).ok);
-  same(g.staffFindMember(SE, 'joel').members[0].runFor.sort(), [KEY.jovPres, KEY.kids].sort());
-});
-test('registration checks name, phone and Hombre/Mujer; refuses duplicates; blocks formulas', () => {
-  const { g } = ready();
-  const r = (f) => code(g.publicRegister(Object.assign({ name: 'Nuevo Miembro', phone: '3525559090', gender: 'Hombre' }, ADDR, f)));
-  same([r({ name: 'Nuevo' }), r({ phone: '5559090' }), r({ gender: '' })], ['needFullName', 'badPhone', 'needGender']);
-  same([r({ street: '', city: '', zip: '' }), r({ street: 'Main St' }), r({ city: '' }), r({ state: 'Florida' }), r({ zip: '347' })],
-    ['needStreet', 'needStreet', 'needCity', 'badState', 'badZip'], 'the full address: street and number, city, 2-letter state, 5-digit ZIP');
+  const res = g.publicRegister({ first: 'Efraín', last: 'Torres', last4: '2020', runFor: [KEY.cabPres] });
+  same([res.ok, res.approved], [true, false]);
+  const row = g.__mock.sheet('Members').rows.find((x) => x[1] === 'Efraín Torres');
+  same(row.slice(1, 7), ['Efraín Torres', '2020', '', '', '', 'Pendiente'], 'no phone, address, Hombre/Mujer or Joven is stored');
+  same(g.staffCandidates(SE, KEY.cabPres).candidates.length, 0, 'positions to run for are no longer asked');
+  const r = (f) => code(g.publicRegister(Object.assign({ first: 'Nuevo', last: 'Miembro', last4: '9090' }, f)));
+  same([r({ first: '' }), r({ last: '' }), r({ last: 'de la' }), r({ last4: '90' }), r({ last4: '90901' })], ['needFirst', 'needLast', 'needLast', 'badDigits', 'badDigits']);
   assert.strictEqual(r({}), undefined);
-  assert.strictEqual(r({ name: 'nuevo MIEMBRO' }), 'alreadyRegistered');
-  assert.ok(g.publicRegister({ ...ADDR, name: '=HACK Person', phone: '3525550001', gender: 'Mujer', street: '+1 Evil Rd', apt: 'Apt 2' }).ok);
-  const row = g.__mock.sheet('Members').rows.find((x) => /HACK/.test(x[1]));
-  same([row[1], row[5]], ["'=HACK Person", "'+1 Evil Rd, Apt 2, Clermont, FL 34711"]);
+  assert.strictEqual(r({ first: 'nuevo', last: 'MIEMBRO' }), 'alreadyRegistered');
+  assert.ok(g.publicRegister({ first: '=HACK', last: 'Person', last4: '0001' }).ok);
+  assert.ok(g.__mock.sheet('Members').rows.some((x) => x[1] === "'=HACK Person"), 'a formula is stored as text');
 });
-test('member updates: address and nominations apply directly; phone or name change goes back to Pendiente', () => {
+test('a husband and wife register together, with their own 4 digits or the same ones', () => {
+  const ctx = ready(); const { g, SE } = ctx;
+  const before = g.__mock.sheet('Members').rows.length;
+  const bad = g.publicRegister({ first: 'Rosa', last: 'Feliz', last4: '4321', partner: { first: 'Tomás', last: '', last4: '4321' } });
+  same([bad.code, bad.partner], ['needLast', true]);
+  same(g.__mock.sheet('Members').rows.length, before, 'nothing is saved when either person has a problem');
+  same(code(g.publicRegister({ first: 'Rosa', last: 'Feliz', last4: '4321', partner: { first: 'rosa', last: 'FELIZ', last4: '4321' } })), 'samePerson');
+  const ok = g.publicRegister({ first: 'Rosa', last: 'Feliz', last4: '4321', partner: { first: 'Tomás', last: 'Feliz', last4: '4321' } });
+  same([ok.ok, ok.people.map((x) => x.name)], [true, ['Rosa Feliz', 'Tomás Feliz']]);
+  const rows = g.__mock.sheet('Members').rows.slice(-2);
+  same(rows.map((x) => [x[1], x[2]]), [['Rosa Feliz', '4321'], ['Tomás Feliz', '4321']], 'one shared phone: same 4 digits');
+  assert.match(rows[0][9], /registró junto con Tomás Feliz \(M\d+\)/);
+  assert.match(rows[1][9], /registró junto con Rosa Feliz \(M\d+\)/);
+  assert.notStrictEqual(rows[0][0], rows[1][0]);
+  const again = g.publicRegister({ first: 'Carmen', last: 'Feliz', last4: '7000', partner: { first: 'Tomás', last: 'Feliz', last4: '4321' } });
+  same([again.code, again.partner], ['alreadyRegistered', true]);
+  same(g.staffFindMember(SE, 'feliz').members.length, 2);
+});
+test('member updates: names and the 4 digits; a change goes back to Pendiente', () => {
   const { g, SE } = ready();
   assert.strictEqual(code(g.memberLookup('Pedro Munoz', '9999')), 'notFound');
   const L = g.memberLookup('Pedro Munoz', '0042');
   assert.ok(L.ok);
-  assert.strictEqual(L.member.phoneLast4, '0042');
+  same([L.member.first, L.member.last, L.member.phoneLast4], ['Pedro', 'Muñoz', '0042']);
   assert.ok(!('address' in L.member), 'address is never shown back');
-  assert.strictEqual(code(g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '', gender: 'Hombre', youth: false, runFor: [] })), 'needStreet', 'no address on file yet: required');
-  const up = g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '', gender: 'Hombre', youth: false, street: '22 Oak Ave', city: 'Minneola', state: 'fl', zip: '34715', runFor: [KEY.cabPres] });
-  same([up.ok, up.status], [true, 'approved']);
-  let m = g.staffFindMember(SE, 'pedro').members[0];
-  same([m.address, m.phone, m.runFor], ['22 Oak Ave, Minneola, FL 34715', '(352) 555-0042', [KEY.cabPres]]);
-  const up2 = g.memberUpdate(L.token, { name: 'Pedro Muñoz', phone: '4075551111', gender: 'Hombre', youth: false, runFor: [] });
+  const up = g.memberUpdate(L.token, { first: 'Pedro', last: 'Muñoz', last4: '' });
+  same([up.ok, up.status], [true, 'approved'], 'nothing changed: still approved');
+  same(g.staffFindMember(SE, 'pedro').members[0].phone, '(352) 555-0042', 'blank digits keep the phone on file');
+  const up2 = g.memberUpdate(L.token, { first: 'Pedro', last: 'Muñoz Vega', last4: '' });
   same([up2.status, up2.needsApproval], ['pending', true]);
-  m = g.staffFindMember(SE, 'pedro').members[0];
-  same([m.address, m.runFor, m.status], ['22 Oak Ave, Minneola, FL 34715', [], 'pending'], 'blank address keeps the one on file');
-  same(g.staffCandidates(SE, KEY.cabPres).candidates.map((x) => x.state), ['withdrawn']);
+  const up3 = g.memberUpdate(L.token, { first: 'Pedro', last: 'Muñoz Vega', last4: '1111' });
+  same(up3.ok, true);
+  same(g.staffFindMember(SE, 'pedro').members[0].phone, '1111');
+  same(g.memberLookup('Pedro Muñoz Vega', '1111').member.first, 'Pedro');
+  const T = g.splitName_('Hna. Lucía Ferrer');
+  same([T.first, T.last], ['Hna. Lucía', 'Ferrer'], 'a title stays with the first name');
   g.__mock.advance(21 * 60);
-  assert.strictEqual(code(g.memberUpdate(L.token, { name: 'X Y', phone: '', gender: 'Hombre' })), 'sessionExpired');
+  assert.strictEqual(code(g.memberUpdate(L.token, { first: 'X', last: 'Y' })), 'sessionExpired');
 });
 test('registration can be closed from Config', () => {
   const { g } = ready();
   const cfg = g.__mock.sheet('Config');
   cfg.rows.find((x) => x[0] === 'registration_open')[1] = 'No';
-  assert.strictEqual(code(g.publicRegister({ ...ADDR, name: 'Late Person', phone: '3525550002', gender: 'Hombre' })), 'registrationClosed');
+  assert.strictEqual(code(g.publicRegister({ first: 'Late', last: 'Person', last4: '0002' })), 'registrationClosed');
 });
 
 console.log('Codes and permissions');
@@ -252,9 +256,81 @@ test('needs an open meeting, the room code, the right group and an approved reco
   assert.ok(sign('Daniel Colon', '7777', 'youth').ok);
   assert.strictEqual(sign('Maria Rodriguez', '5555', 'women').voterName, 'María de los Ángeles Rodríguez');
   assert.strictEqual(code(sign('Juan Perez', '0123', 'men')), 'ambiguous');
-  assert.strictEqual(code(sign('Luis Mendez', '5678', 'men')), 'pendingApproval');
+  const luis = sign('Luis Mendez', '5678', 'men');
+  same([luis.ok, luis.waiting, luis.voterName], [true, true, 'Luis Méndez'], 'registered but Pendiente: waits for a leader at the door');
   assert.strictEqual(code(sign('Old Member', '4444', 'men')), 'notEligible');
+  assert.strictEqual(code(sign('Pedro Munoz', '9999', 'men')), 'notFound', 'a registered name with the wrong digits is not a walk-in');
+  assert.strictEqual(code(sign('Pedro Munoz', '0042', '')), 'needGroup');
   assert.strictEqual(g.staffLive(ctx.D).present.total, 2);
+});
+test('voting day: not registered but on the member list goes in at once, partially approved; others wait for a leader', () => {
+  const ctx = ready(); const { g, SE, TR } = ctx;
+  g.__mock.setRows('Lista de miembros', [['Rosa Ejemplar Prueba', '', '', ''], ['Marta Duplicada', '', '', ''], ['Marta Duplicada', '', '', '']]);
+  g.__mock.advance(61);
+  const { sign } = meeting(ctx);
+  const rosa = sign('Rosa Prueba', '6060', 'women');
+  same([rosa.ok, !!rosa.token, rosa.partial], [true, true, true], 'on the list: votes right away');
+  const rrow = g.__mock.sheet('Members').rows.find((x) => x[1] === 'Rosa Prueba');
+  same([rrow[2], rrow[3], rrow[4], rrow[6]], ['6060', 'Mujer', 'No', 'Aprobado']);
+  assert.match(rrow[9], /aprobado parcial/);
+  const pres = g.staffPresent(SE).present.find((x) => x.name === 'Rosa Prueba');
+  same([pres.w, pres.group], ['list', 'women'], 'leaders see it marked');
+  same(g.staffLive(TR).present.partial, 1);
+  // not on the list: waits; the phone polls with its ticket
+  const z = sign('Zoe Desconocida', '1212', 'youth');
+  same([z.ok, z.waiting, !!z.token], [true, true, false]);
+  same(g.voterCheckinPoll(z.ticket).waiting, true);
+  let door = g.staffLive(TR).checkins;
+  same(door.map((c) => [c.name, c.group, c.why]), [['Zoe Desconocida', 'youth', 'nomatch']]);
+  assert.strictEqual(code(g.staffCheckin('bad', z.ticket, true)), 'staffExpired');
+  assert.ok(g.staffCheckin(TR, z.ticket, true).ok, 'any of the 4 leaders can let her in');
+  const zin = g.voterCheckinPoll(z.ticket);
+  same([!!zin.token, zin.group], [true, 'youth']);
+  same(g.staffPresent(SE).present.find((x) => x.name === 'Zoe Desconocida').w, 'door');
+  assert.strictEqual(code(g.voterCheckinPoll(z.ticket)), 'checkinGone', 'a ticket works once');
+  // two list rows with the same name: a leader decides; the same 4 digits as someone else is pointed out
+  const m2 = sign('Marta Duplicada', '1234', 'women');
+  door = g.staffLive(TR).checkins;
+  same([door[0].why, door[0].same], ['ambiguous', ['Ana Torres']]);
+  assert.ok(g.staffCheckin(TR, m2.ticket, false).ok);
+  assert.strictEqual(code(g.voterCheckinPoll(m2.ticket)), 'checkinDenied');
+  same(g.staffFindMember(SE, 'marta duplicada').members[0].status, 'inactive');
+  // a registered Pendiente member: the leader's yes approves the record too
+  const luis = sign('Luis Mendez', '5678', 'men');
+  assert.ok(g.staffCheckin(SE, luis.ticket, true).ok);
+  assert.ok(g.voterCheckinPoll(luis.ticket).token);
+  same(g.staffFindMember(SE, 'luis mendez').members[0].status, 'approved');
+  // a second sign-in of the list walk-in finds her record now
+  same(sign('Rosa Prueba', '6060', 'women').partial, true, 'still marked partial');
+  same(g.staffLive(TR).present.total, 3);
+  // closing writes how each person came in
+  g.staffCloseMeeting(ctx.D);
+  const att = g.__mock.sheet('Attendance').rows;
+  same(att[0][4], 'Cómo entró');
+  assert.ok(att.some((r) => r[1] === 'Rosa Prueba' && /parcial/.test(r[4])));
+  assert.ok(att.some((r) => r[1] === 'Zoe Desconocida' && /puerta/.test(r[4])));
+});
+test('a husband and wife on one phone: two sign-ins, each with its own vote; their lists stay their own', () => {
+  const ctx = ready(); const { g } = ctx;
+  assert.ok(g.publicRegister({ first: 'Rosa', last: 'Feliz', last4: '4321', partner: { first: 'Tomás', last: 'Feliz', last4: '4321' } }).ok);
+  g.__mock.setRows('Lista de miembros', [['Rosa Feliz', '', '', ''], ['Tomás Feliz', '', '', '']]);
+  g.__mock.advance(61);
+  const { SE } = ctx;
+  assert.ok(g.staffApproveListed(SE).approved >= 2);
+  const { sign } = meeting(ctx);
+  const rosa = sign('Rosa Feliz', '4321', 'women').token, tomas = sign('Tomas Feliz', '4321', 'men').token;
+  assert.ok(rosa && tomas && rosa !== tomas, 'the same 4 digits, two people');
+  addCands(ctx, KEY.kids, ['K Uno', 'K Dos']);
+  addCands(ctx, KEY.damPres, ['D Uno', 'D Dos']);
+  const r = g.staffStartRound(ctx.TR, KEY.kids).round;
+  assert.ok(g.voterVote(rosa, r.id, [0]).ok); assert.ok(g.voterVote(tomas, r.id, [1]).ok);
+  g.__mock.advance(r.seconds + 3);
+  same(g.staffCloseRound(ctx.TR).result.rows.map((x) => x.votes), [1, 1], 'two votes from one phone');
+  const d = g.staffStartRound(ctx.TR, KEY.damPres).round;
+  assert.strictEqual(code(g.voterVote(tomas, d.id, [0])), 'notYourList', 'he does not vote for the Damas');
+  assert.ok(g.voterVote(rosa, d.id, [0]).ok);
+  const rec = g.staffFindMember(SE, 'tomas feliz').members[0];
+  same([rec.gender, rec.youth], ['men', false], 'the group chosen at sign-in is saved on a record that had none');
 });
 test('5 wrong digit tries lock the member until a code holder unlocks', () => {
   const ctx = ready(); const { g, SE } = ctx;
@@ -304,9 +380,7 @@ test('only Caballeros vote in a Caballeros position; a second tap replaces the f
 test('floor nominations and withdrawals change who is on the next round', () => {
   const ctx = ready(); const { g, SE, PA } = ctx;
   meeting(ctx);
-  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres] }).ok);
-  g.staffSetStatus(SE, idOf(g, SE, 'efrain'), 'approved');
-  addCands(ctx, KEY.cabPres, ['Hno. Ángel Rivera']);
+  addCands(ctx, KEY.cabPres, ['Efraín Torres', 'Hno. Ángel Rivera']);
   assert.strictEqual(code(g.staffAddCandidate(PA, KEY.cabPres, 'hno angel rivera')), 'alreadyCandidate');
   const list = g.staffCandidates(PA, KEY.cabPres).candidates;
   const efrain = list.find((c) => c.name === 'Efraín Torres');
@@ -444,11 +518,9 @@ test('one person, one position: whoever wins leaves the other positions of that 
   const { sign } = meeting(ctx);
   const pedro = sign('Pedro Munoz', '0042', 'men').token, samuel = sign('Samuel Cruz', '3333', 'men').token;
   const VP = 'caballeros|vicepresidente', TES = 'caballeros|tesorero', SEC = 'caballeros|secretario';
-  assert.ok(g.publicRegister({ ...ADDR, name: 'Efraín Torres', phone: '4075552020', gender: 'Hombre', runFor: [KEY.cabPres, VP, SEC] }).ok);
-  g.staffSetStatus(SE, idOf(g, SE, 'efrain'), 'approved');
-  addCands(ctx, KEY.cabPres, ['Hno. Luis Soto']);
-  addCands(ctx, VP, ['Hno. Ramón Díaz']);
-  addCands(ctx, SEC, ['Hno. Luis Soto']);
+  addCands(ctx, KEY.cabPres, ['Efraín Torres', 'Hno. Luis Soto']);
+  addCands(ctx, VP, ['Efraín Torres', 'Hno. Ramón Díaz']);
+  addCands(ctx, SEC, ['Efraín Torres', 'Hno. Luis Soto']);
   addCands(ctx, KEY.obreros, ['Efraín Torres', 'Ana Torres']);
   same(g.staffCandidates(TR, VP).candidates.map((c) => c.state), ['active', 'active'], 'before the vote he is on every list');
   const pres = runRound(ctx, KEY.cabPres, [[pedro, [0]], [samuel, [0]]]);
